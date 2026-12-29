@@ -1,0 +1,1615 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Amore Museum</title>
+<link href="https://fonts.googleapis.com/css2?family=Marck+Script&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: кинематографиялық, тыныш, жылы түнгі галерея
+   IDEA: жеке естеліктер мұражайы, әр сурет өз прожекторымен
+   PICTURE: толық экранды 3D сахна, тұман, жарық шоқтары, шаң
+   COLOUR and TYPE: #7f0000 қабырға, алтын, қара; Cormorant Garamond + Rubik
+   LAYOUT: сахна толық экран, кадр жолақтары, төменде субтитр */
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:#050303;font-family:Rubik,system-ui,sans-serif;color:#f3ead8;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{display:block}
+.serif{font-family:"Cormorant Garamond",Georgia,serif}
+.bar{position:fixed;left:0;right:0;height:0;background:#000;z-index:8;transition:height .9s cubic-bezier(.7,0,.2,1);pointer-events:none}
+#barT{top:0}#barB{bottom:0}
+body.cine .bar{height:9vh}
+#start{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:10;padding:20px;background:radial-gradient(ellipse at 50% 40%,rgba(60,8,8,.55),rgba(0,0,0,.92));background-size:cover;background-position:center;transition:opacity .8s}
+.startbtns{display:flex;gap:14px;justify-content:center;margin-top:10px}
+#rules{margin-top:24px;font:500 16px Rubik,sans-serif;letter-spacing:.12em;background:transparent;color:#f3ead8;border:1px solid rgba(243,234,216,.45);border-radius:999px;padding:14px 38px;cursor:pointer;min-height:48px;transition:background .3s,color .3s}
+#rules:hover{background:rgba(243,234,216,.12)}
+#rulesModal{position:fixed;inset:0;z-index:12;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .4s;padding:20px}
+#rulesModal.on{opacity:1;pointer-events:auto}
+.rulesbox{position:relative;max-width:480px;background:#1a1210;border-radius:12px;padding:34px 30px;box-shadow:0 30px 70px rgba(0,0,0,.6);border:1px solid rgba(201,162,74,.3)}
+.rulesbox h2{font-family:"Cormorant Garamond",Georgia,serif;font-style:italic;color:#c9a24a;margin-bottom:16px;font-size:26px}
+.rulesbox p{font-size:14px;line-height:1.6;color:#e8dfce}
+.rulesextra{margin-top:14px;color:#c9a24a!important;font-style:italic}
+#rulesclose{position:absolute;top:10px;right:10px;width:36px;height:36px;border-radius:50%;border:1px solid rgba(255,220,220,.4);background:rgba(255,255,255,.08);color:#fff;font-size:18px;cursor:pointer}
+#start.hide{opacity:0;pointer-events:none}
+#start.wait .startbtns{opacity:0;pointer-events:none} /* бұрын бүкіл #start жасырылатын (жүктеліп жатқан 3D сахна астынан көрініп тұратын) — пайдаланушы сұранысы бойынша енді тек батырмалар жасырылады, терезенің өзі (қара фон+тақырып) бастапқыдан жауып тұрады */
+.card{max-width:460px;text-align:center;display:flex;flex-direction:column;justify-content:space-between;height:min(78vh,620px);padding:6vh 0 4vh}
+.card small{display:block;font-size:13px;letter-spacing:.3em;color:#c9a24a;margin-bottom:14px}
+.card h1{font-family:"Cormorant Garamond",Georgia,serif;font-weight:600;font-size:clamp(44px,9vw,72px);line-height:1;color:#f6ecd6;text-shadow:0 0 30px rgba(201,162,74,.35)}
+.card .sub{font-family:"Cormorant Garamond",Georgia,serif;font-style:italic;font-size:21px;color:#d8c7a4;margin:10px 0 22px}
+.card p{font-size:15px;line-height:1.6;color:#bfae92}
+.card p b{color:#f0dfb8;font-weight:500}
+#go{margin-top:24px;font:500 16px Rubik,sans-serif;letter-spacing:.12em;background:transparent;color:#f6e3b3;border:1px solid #c9a24a;border-radius:999px;padding:14px 38px;cursor:pointer;min-height:48px;transition:background .3s,color .3s}
+#go:hover,#go:focus-visible{background:#c9a24a;color:#1a0d05;outline:none}
+#cross{position:fixed;left:50%;top:50%;width:5px;height:5px;margin:-2.5px 0 0 -2.5px;border-radius:50%;background:rgba(255,240,210,.8);pointer-events:none;z-index:5;transition:transform .3s,background .3s}
+#cross.on{transform:scale(3.2);background:rgba(201,162,74,.0);box-shadow:0 0 0 1px rgba(240,210,150,.9)}
+#cap{position:fixed;left:50%;bottom:13%;transform:translate(-50%,10px);text-align:center;z-index:6;opacity:0;transition:opacity .5s,transform .5s;pointer-events:none;width:min(90vw,560px)}
+#cap.on{opacity:1;transform:translate(-50%,0)}
+#cap .n{font-size:12px;letter-spacing:.35em;color:#c9a24a}
+#cap .t{font-family:"Cormorant Garamond",Georgia,serif;font-style:italic;font-size:clamp(24px,4vw,34px);color:#fbf1dc;text-shadow:0 2px 18px #000;margin:4px 0}
+#cap .h{font-size:13px;color:#cdbb98}
+#room{position:fixed;left:18px;top:16px;font-size:12px;letter-spacing:.3em;color:#d9c49a;z-index:5;pointer-events:none;text-shadow:0 1px 8px #000;transition:top .9s}
+body.cine #room{top:calc(9vh + 12px)}
+#mus{position:fixed;right:16px;top:12px;width:44px;height:44px;border-radius:50%;border:1px solid rgba(201,162,74,.6);background:rgba(10,4,2,.45);color:#f3e2b8;font-size:20px;z-index:7;display:none;cursor:pointer;transition:top .9s}
+#toast{position:fixed;right:70px;top:18px;z-index:7;font-size:13px;letter-spacing:.05em;color:#f3e2b8;background:rgba(10,4,2,.5);padding:8px 14px;border-radius:999px;opacity:0;transform:translateY(-6px);transition:opacity .6s,transform .6s,top .9s;pointer-events:none;max-width:60vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#toast.on{opacity:1;transform:none}body.cine #toast{top:calc(9vh + 14px)}
+#mus.has{display:block}#mus.off{opacity:.45;text-decoration:line-through}
+body.cine #mus{top:calc(9vh + 8px)}
+#joy{position:fixed;left:24px;bottom:28px;width:130px;height:130px;border-radius:50%;background:rgba(255,240,210,.06);border:1px solid rgba(240,210,150,.35);display:none;z-index:6}
+#knob{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:rgba(240,210,150,.35);}
+.rb{position:fixed;right:26px;width:74px;height:74px;border-radius:50%;border:1px solid #c9a24a;background:rgba(20,8,4,.55);color:#f6e3b3;font:500 13px Rubik,sans-serif;display:none;z-index:6;}
+.rb.show{display:block}
+#view{bottom:128px}
+#viewer{position:fixed;inset:0;z-index:9;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .12s linear;padding:11vh 16px;cursor:pointer;will-change:opacity}
+#viewer.on{opacity:1;pointer-events:auto}
+#viewer .ph{position:relative;max-height:66vh;max-width:92vw;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.8),0 0 0 10px #efe8da,0 0 0 18px #a77d2c}
+#viewer img{display:block;max-height:66vh;max-width:92vw;object-fit:contain}
+#viewer.on img{animation:kb .5s ease-out forwards}
+@keyframes kb{from{transform:scale(1.03)}to{transform:scale(1)}}
+#viewer .vt{font-family:"Cormorant Garamond",Georgia,serif;font-style:italic;font-size:clamp(24px,4vw,36px);margin-top:34px;color:#fbf1dc}
+#viewer .vn{font-size:12px;letter-spacing:.35em;color:#c9a24a;margin-top:6px}
+#viewer .vh{font-size:13px;color:#8f826c;margin-top:14px}
+@media (max-height:520px){
+  /* мобильный көлденең (альбомды) режимде сурет пен мәтін сыймай қалмасын — мәтін суреттің жанына шығады */
+  #viewer{flex-direction:row;padding:14px;gap:22px}
+  #viewer .ph,#viewer img{max-height:88vh;max-width:48vw}
+  #viewer .vtext{text-align:left;max-width:38vw}
+  #viewer .vt{margin-top:0;font-size:clamp(16px,3vw,22px)}
+  #viewer .vn,#viewer .vh{margin-top:6px}
+  .lenv{height:min(80vh,340px)}
+  .lscroll{font-size:14px;padding:16px 16px 20px}
+  /* карточка биіктікке сай кішірейгенде, мәтін де СОЛ ӨЛШЕММЕН (vh) кішіреюі керек — vw негізделген болса үлкен болып қалады */
+  #qcard{height:92vh;width:calc(92vh * 911 / 1149);max-width:94vw}
+  #qtext{font-size:clamp(10px,2.8vh,18px)}
+  .qibox{padding:16px 20px 14px;max-height:92vh;overflow-y:auto}
+  .qibox .qih{font-size:14px}
+  .qibox .qit{font-size:18px}
+  .qibox p{font-size:13px}
+  .capbox{flex-direction:row;max-height:92vh;width:min(92vw,680px);padding:16px 20px;gap:16px;align-items:stretch}
+  .capinfo{display:flex;flex-direction:column;gap:8px;width:180px;flex-shrink:0;overflow-y:auto}
+  .caph{font-size:18px}
+  .capprompt{font-size:11px;line-height:1.3}
+  .capbtns{flex-direction:column}
+  .capbtns button{min-width:0;padding:8px}
+  #capText{min-height:0}
+  /* старт экраны: "КИНО-ГАЛЕРЕЯ" жоғары, батырмалар төмен жиекке жақындасын */
+  .card{height:94vh;padding:2vh 0 7vh}
+}
+#letter{position:fixed;inset:0;z-index:9;background:radial-gradient(ellipse at 50% 40%,#3b0a0a,#0c0303 75%);display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .2s;overflow:hidden}
+#letter.on{opacity:1;pointer-events:auto}
+.lhearts span{position:absolute;bottom:-40px;color:#c0182a;opacity:.35;animation:lrise linear infinite;pointer-events:none}
+@keyframes lrise{to{transform:translateY(-120vh) rotate(25deg);opacity:0}}
+#lclose{position:absolute;top:calc(9vh + 12px);right:18px;width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,220,200,.5);background:rgba(0,0,0,.3);color:#fff;font-size:24px;cursor:pointer;z-index:3}
+.lenv{position:relative;width:min(88vw,560px);height:min(56vw,340px);transition:transform 1s cubic-bezier(.6,0,.2,1)}
+.lback,.lfront,.lflap{position:absolute;left:0;right:0}
+.lback{inset:0;background:#d9c39c;border-radius:6px;box-shadow:0 30px 70px rgba(0,0,0,.6)}
+.lfront{bottom:0;height:100%;background:linear-gradient(135deg,#e8d6b2 50%,transparent 50%) left/50% 100% no-repeat,linear-gradient(225deg,#e8d6b2 50%,transparent 50%) right/50% 100% no-repeat,linear-gradient(to top,#efe0c0 0,#efe0c0 52%,transparent 52%);border-radius:6px;z-index:2;pointer-events:none;transition:opacity .6s 1.6s}
+.lflap{top:0;height:58%;background:#e2cfa8;clip-path:polygon(0 0,100% 0,50% 100%);transform-origin:top;z-index:3;transition:transform .8s ease .3s,z-index 0s .7s}
+.lseal{position:absolute;left:50%;top:52%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#c4202c,#7d0812);color:#f3c9c9;display:flex;align-items:center;justify-content:center;font-size:22px;z-index:4;box-shadow:0 4px 10px rgba(0,0,0,.4);transition:opacity .3s}
+.lpaper{position:absolute;left:5%;right:5%;top:6%;bottom:6%;background:#fbf5e8;border-radius:4px;z-index:1;box-shadow:0 10px 30px rgba(0,0,0,.35);transition:transform 1s cubic-bezier(.6,0,.2,1) .9s,top 1s cubic-bezier(.6,0,.2,1) 1.7s,bottom 1s 1.7s,left 1s 1.7s,right 1s 1.7s;overflow:hidden}
+.lscroll{height:100%;overflow-y:auto;padding:28px 30px 36px;color:#3a1d14;font-family:"Cormorant Garamond",Georgia,serif;font-size:19px;line-height:1.55;touch-action:pan-y;-webkit-overflow-scrolling:touch;opacity:0;transition:opacity .8s 2.4s}
+.lscroll p{margin:0 0 14px;text-indent:1.4em}
+.lhi{font-family:"Marck Script","Cormorant Garamond",cursive;font-size:34px;color:#8e0a14;margin-bottom:12px}
+.lscroll p.lny{font-style:italic;font-weight:600;font-size:1.4em;color:#8e0a14;text-align:center;text-indent:0;margin:18px 0 14px}
+.lsign{font-family:"Marck Script","Cormorant Garamond",cursive;font-size:30px;color:#8e0a14;text-align:right;margin-top:18px}
+#letter.open .lflap{transform:rotateX(180deg);z-index:0}
+#letter.open .lseal{opacity:0}
+#letter.open .lpaper{transform:translateY(-38%)}
+#letter.open .lfront{opacity:0}
+#letter.read .lenv{transform:none}
+#letter.read .lback{opacity:0;transition:opacity .6s}
+#letter.read .lflap{opacity:0;transition:opacity .4s}
+#letter.read .lpaper{transform:none;top:calc(-1 * (78vh - 100%) / 2);bottom:calc(-1 * (78vh - 100%) / 2);left:0;right:0;z-index:5}
+#letter.read .lscroll{opacity:1}
+@media (max-width:600px){.lscroll{font-size:17px;padding:22px 20px 30px}}
+@media (prefers-reduced-motion:reduce){.lenv,.lpaper,.lflap,.lfront,.lscroll{transition:none!important}.lhearts span{animation:none}}
+#qa{position:fixed;inset:0;z-index:9;background:radial-gradient(ellipse at center,#5a0000,#1a0000 75%);display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .2s;overflow:hidden}
+#qa.on{opacity:1;pointer-events:auto}
+#qintro{position:absolute;inset:0;z-index:2;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(20,0,0,.55);transition:opacity .5s}
+#qa.go #qintro{opacity:0;pointer-events:none}
+.qwrap{transition:opacity .6s .2s,transform .6s .2s}
+#qa:not(.go) .qwrap{opacity:0;transform:scale(.94);pointer-events:none}
+.qibox{max-width:420px;text-align:center;background:#b30000;border-radius:26px;padding:34px 28px 30px;box-shadow:0 30px 70px rgba(0,0,0,.55),inset 0 0 0 1px rgba(255,220,220,.25)}
+.qih{font-size:12px;letter-spacing:.35em;color:#ffd0d0}
+.qit{font-family:"Cormorant Garamond",Georgia,serif;font-weight:600;font-size:30px;line-height:1.1;color:#fff3f3;margin:10px 0 14px}
+.qibox p{font-size:17px;line-height:1.55;color:#ffe3e3}
+.qibox b{color:#fff}
+#qok{margin-top:22px;min-height:48px;padding:0 28px;border-radius:999px;border:0;background:#fff3f3;color:#b30000;font:600 15px Rubik,sans-serif;cursor:pointer}
+#qok:hover{background:#fff}
+#qbg{position:absolute;inset:0;pointer-events:none}
+#qbg img{position:absolute;opacity:.22;border-radius:10px;filter:saturate(.9) blur(.4px);box-shadow:0 10px 30px rgba(0,0,0,.4)}
+.qwrap{position:relative;display:flex;flex-direction:column;align-items:center;gap:18px;padding:11vh 16px}
+.qtop{width:min(76vw,380px);display:flex;justify-content:space-between;align-items:center;font-size:13px;letter-spacing:.3em;color:#ffd9d9}
+#qclose{width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,220,220,.5);background:rgba(0,0,0,.25);color:#fff;font-size:24px;cursor:pointer}
+#qcard{position:relative;height:min(90vh,94vw * 1149 / 911);aspect-ratio:911/1149;max-width:94vw;cursor:pointer;filter:drop-shadow(0 30px 50px rgba(0,0,0,.6));perspective:900px}
+@media (hover:hover) and (pointer:fine){ /* компьютер нұсқасы: сұрақ карточкасы 20%-ға кіші */
+  #qcard{height:min(72vh,75.2vw * 1149 / 911);max-width:75.2vw}
+}
+@media (pointer:coarse){ /* мобильді нұсқада карточка сәл тарылады — ауыстыру батырмаларына орын босату үшін */
+  #qcard{max-width:82vw}
+}
+#qcard img{width:100%;height:100%;object-fit:contain;display:block}
+#qcard.flip{animation:qflip .36s ease-in-out}
+@keyframes qflip{0%{transform:rotateY(0)}50%{transform:rotateY(90deg) scale(.96)}100%{transform:rotateY(0)}}
+#qtext{position:absolute;left:8%;right:8%;top:26%;bottom:18%;display:flex;align-items:center;justify-content:center;text-align:center;color:#fff3f3;font-family:"Cormorant Garamond",Georgia,serif;font-weight:600;font-size:clamp(16px,4.4vh,42px);line-height:1.15;text-wrap:balance;overflow:hidden}
+.qctl{display:flex;gap:12px;justify-content:center}
+#qprev{position:absolute;left:-48px;top:50%;transform:translateY(-50%)}
+#qnext{position:absolute;right:-48px;top:50%;transform:translateY(-50%)}
+.qctl button{min-width:52px;height:48px;padding:0 18px;border-radius:999px;border:1px solid rgba(255,220,220,.55);background:rgba(0,0,0,.25);color:#fff;font:500 15px Rubik,sans-serif;cursor:pointer}
+.qctl button:hover,#qclose:hover{background:#fff;color:#b30000}
+@media (prefers-reduced-motion:reduce){#qcard.flip{animation:none}}
+#capsule{position:fixed;inset:0;z-index:9;background:radial-gradient(ellipse at center,#2a2016,#0c0906 75%);display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .2s}
+#capsule.on{opacity:1;pointer-events:auto}
+.capbox{position:relative;width:min(94vw,900px);height:min(86vh,560px);background:#efe4cf;border-radius:10px;box-shadow:0 30px 70px rgba(0,0,0,.6),inset 0 0 0 1px rgba(140,110,70,.4);padding:26px 24px;display:flex;flex-direction:row;gap:20px;align-items:stretch}
+.capinfo{display:flex;flex-direction:column;gap:10px;width:220px;flex-shrink:0;overflow-y:auto}
+#capclose{position:absolute;top:10px;right:10px;width:38px;height:38px;border-radius:50%;border:1px solid rgba(90,60,30,.35);background:rgba(90,60,30,.08);color:#3a2a16;font-size:20px;cursor:pointer}
+.caph{font-family:"Cormorant Garamond",Georgia,serif;font-style:italic;font-size:28px;color:#4a3420;text-align:center}
+.capprompt{font-size:14px;color:#6b5636;text-align:center;margin:0;line-height:1.4}
+#capText{flex:1;min-height:0;resize:none;background:#fbf5e8;border:1px solid rgba(140,110,70,.4);border-radius:6px;padding:14px;font-size:15px;line-height:1.5;color:#2a2016;font-family:Georgia,serif}
+.capbtns{display:flex;flex-direction:column;gap:10px;justify-content:center}
+.capbtns button{flex:1;min-width:120px;padding:11px 10px;border-radius:7px;border:none;background:#8a6b3a;color:#fbf5e8;font-size:13px;letter-spacing:.03em;cursor:pointer;transition:background .2s}
+.capbtns button:hover{background:#6f5429}
+#capDelete{background:#7a3030}
+#capDelete:hover{background:#602424}
+.capstatus{text-align:center;font-size:12px;color:#6b5636;min-height:16px}
+#load{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);font-size:12px;color:#8f826c;z-index:11;letter-spacing:.2em}
+@media (prefers-reduced-motion:reduce){#viewer.on img{animation:none}.bar{transition:none}}
+/* тік (портрет) экран */
+@media (orientation:portrait) and (max-width:700px){
+  .capbox{flex-direction:column;width:94vw;height:min(88vh,660px);padding:54px 16px 16px;gap:12px}
+  .capinfo{order:-1;width:100%;gap:8px;overflow:visible}
+  .caph{font-size:25px}.capprompt{font-size:13px}
+  .capbtns{flex-direction:row;flex-wrap:wrap;gap:8px}.capbtns button{min-width:0;min-height:44px;padding:8px}
+  .qwrap{padding:9vh 12px}#qcard{height:min(62vh,88vw * 1149 / 911);max-width:88vw}
+  #qprev,#qnext{position:static;transform:none}
+  #qtext{font-size:clamp(16px,5.4vw,30px)}
+  .lenv{height:min(60vw,340px)}#lclose{top:calc(2.5vh + env(safe-area-inset-top));z-index:6}
+  #refreshHint{visibility:hidden}
+  #joy{left:20px;bottom:calc(30px + env(safe-area-inset-bottom))}#view{right:22px;bottom:calc(58px + env(safe-area-inset-bottom))}
+  #cap{bottom:calc(200px + env(safe-area-inset-bottom))}
+  #viewer .ph,#viewer img{max-height:64vh;max-width:84vw}
+  #toast{max-width:46vw}
+  body.cine .bar{height:6vh}
+}
+@supports (padding:max(0px)){
+  #room{left:max(18px,env(safe-area-inset-left));top:max(16px,env(safe-area-inset-top))}
+  #mus{right:max(16px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top))}
+  @media (orientation:landscape){#joy{left:max(24px,env(safe-area-inset-left))}.rb{right:max(26px,env(safe-area-inset-right))}}
+}
+</style>
+</head>
+<body>
+<div class="bar" id="barT"></div><div class="bar" id="barB"></div>
+<div id="start" class="wait"><div class="card">
+<small>КИНО-ГАЛЕРЕЯ</small>
+<p id="refreshHint" style="display:none;font-size:12px;opacity:.75;margin:6px 0 0">Если экран отображается некорректно — обновите страницу один раз перед входом</p>
+<div class="startbtns">
+  <button id="go">Войти</button>
+  <button id="rules">Правила</button>
+</div>
+</div></div>
+<div id="rulesModal">
+  <div class="rulesbox">
+    <button id="rulesclose" aria-label="Закрыть">×</button>
+    <h2>Правила</h2>
+    <p id="desc"></p>
+    <p class="rulesextra">Внимательно рассмотрите все детали галереи.</p>
+  </div>
+</div>
+<div id="letter">
+  <div class="lhearts" id="lhearts"></div>
+  <button id="lclose" aria-label="Закрыть">×</button>
+  <div class="lenv" id="lenv"><div class="lback"></div><div class="lpaper" id="lpaper"><div class="lscroll" id="lscroll">
+    <div class="lhi">Дорогая Аяулым! ❤️</div><p>Хотим пожелать тебе бесконечного счастья, искренней любви, душевного тепла и исполнения самых заветных желаний.</p><p>Пусть каждый твой день будет наполнен улыбками, приятными моментами и людьми, рядом с которыми ты чувствуешь себя по-настоящему счастливой. Оставайся такой же прекрасной, доброй и неповторимой!</p><p>Пусть в твоей жизни будет как можно больше поводов улыбаться, мечтать и радоваться каждому мгновению. Мы очень ценим тебя и рады, что ты есть в нашей жизни!</p><p class="lny" style="font-size:1.1em">С любовью и самыми тёплыми пожеланиями,<br>Арай, Жанайым и Сәуле ❤️</p>
+  </div></div><div class="lfront"></div><div class="lflap"></div><div class="lseal">♥</div></div>
+</div>
+<div id="qa">
+  <div id="qbg"></div>
+  <div id="qintro"><div class="qibox">
+    <div class="qih">ВНИМАНИЕ</div>
+    <div class="qit">Прежде чем открыть карточки</div>
+    <p>Ответьте на эти вопросы <b>оба</b> — каждый по очереди, одинаково честно и от всего сердца.</p>
+    <button id="qok">Понятно, открыть</button>
+  </div></div>
+  <div class="qwrap">
+    <div class="qtop"><span id="qnum">01 / 12</span><button id="qclose" aria-label="Закрыть">×</button></div>
+    <div id="qcard"><img class="qimg" alt=""><div id="qtext"></div></div>
+    <div class="qctl"><button id="qprev">←</button><button id="qshuf">Перемешать</button><button id="qnext">→</button></div>
+  </div>
+</div>
+<div id="capsule">
+  <div class="capbox">
+    <button id="capclose" aria-label="Закрыть">×</button>
+    <textarea id="capText" placeholder="Пишите здесь..."></textarea>
+    <div class="capinfo">
+      <div class="caph">Письмо в будущее</div>
+      <p class="capprompt">Напишите здесь свои мечты о будущем — каким вы видите себя через 10 лет?</p>
+      <div class="capbtns">
+        <button id="capSave">Сохранить (PDF)</button>
+        <button id="capDownload">Скачать PDF снова</button>
+        <button id="capDelete">Удалить</button>
+      </div>
+      <div class="capstatus" id="capStatus"></div>
+    </div>
+  </div>
+</div>
+<div id="load">ЗАГРУЗКА…</div>
+<div id="cross"></div>
+<div id="room">ФОТОГАЛЕРЕЯ</div>
+<button id="mus" aria-label="Музыка">♪</button>
+<div id="toast"></div>
+<div id="cap"><div class="n"></div><div class="t"></div><div class="h"></div></div>
+<div id="joy"><div id="knob"></div></div>
+<button class="rb" id="view">Смотреть</button>
+<div id="viewer"><div class="ph"><img alt=""></div><div class="vtext"><div class="vt"></div><div class="vn"></div><div class="vh"></div></div></div>
+<script>
+/* Медиа жүктегіш: media/*.js файлдары (base64) → blob URL. index.html-ді екі рет басып ашқанда да (file://) жұмыс істейді. */
+window.__A=window.__A||{};window.__U={};window.__P={};
+window.__LAZY={'videos/v1.mp4':'video-1.js','videos/v2.mp4':'video-2.js',
+  'music/m1.m4a':'music-1.js'};
+(function(){
+  function fromData(p){var a=window.__A[p];return fetch('data:'+a[0]+';base64,'+a[1]).then(function(r){return r.blob();}).then(function(b){var u=URL.createObjectURL(b);window.__U[p]=u;window.__A[p]=null;return u;});}
+  window.loadAsset=function(p){
+    if(window.__U[p])return Promise.resolve(window.__U[p]);
+    if(window.__P[p])return window.__P[p];
+    if(window.__A[p])return window.__P[p]=fromData(p).catch(function(){return p;});
+    var f=window.__LAZY[p];if(!f)return Promise.resolve(p);
+    return window.__P[p]=new Promise(function(res){var s=document.createElement('script');s.src=f;
+      s.onload=function(){window.__A[p]?fromData(p).then(res,function(){res(p);}):res(p);};s.onerror=function(){res(p);};document.head.appendChild(s);});
+  };
+})();
+</script>
+<script src="photos.js"></script>
+<script src="extras.js"></script>
+<script src="komod-kapsula.js"></script>
+<script src="sunduk.js"></script>
+<script src="start-bg.js"></script>
+<script src="three.min.js"></script>
+<script src="RoomEnvironment.js"></script>
+<script src="gfx.js"></script>
+<script>
+const DBG=/[?&]dbg/.test(location.search);
+async function boot(){
+const asset = window.asset || (p=>p);
+const loadAsset = window.loadAsset || (p=>Promise.resolve(asset(p)));
+const loadEl = document.getElementById('load');
+const startEl0 = document.getElementById('start');
+const TOTAL_BOOT_PHASES=16;
+let bootPhaseN=0, bootDone=false, photosDone=false;
+function updateLoadPct(){
+  const pct=Math.min(100,Math.round(bootPhaseN/TOTAL_BOOT_PHASES*100));
+  loadEl.textContent='ЗАГРУЗКА · '+pct+'%';
+}
+function checkFullyLoaded(){
+  if(bootDone&&photosDone){loadEl.style.display='none';startEl0.classList.remove('wait');}
+}
+function paintOnce(){ return new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))); }
+function yieldFrame(label){ if(label){bootPhaseN++;updateLoadPct();} return new Promise(r=>setTimeout(r,0)); }
+const touch = matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window;
+document.getElementById('desc').innerHTML = touch
+  ? 'Джойстик слева — ходить, проведи по правой части экрана — осматриваться.<br>Посмотри на фото — оно засветится, <b>«Смотреть»</b> откроет его целиком.'
+  : '<b>W A S D</b> — ходить, <b>Shift</b> — быстрее, <b>мышь</b> — осматриваться.<br>Наведи на фото и <b>кликни</b> — открыть целиком.<br><b>M</b> — музыка, <b>Esc</b> — пауза.';
+if(touch)document.getElementById('refreshHint').style.display='block'; // мобильде экран кейде алғашқы ашылуда дұрыс өлшенбей қалуы мүмкін (жартысы қара) — бір рет "Войти"-ге дейін жаңарту соны түзетеді
+loadAsset('assets/start-bg.jpg').then(u=>{startEl0.style.backgroundImage='radial-gradient(ellipse at 50% 40%,rgba(60,8,8,.55),rgba(0,0,0,.75)),url('+u+')';});
+{
+  const rulesModal=document.getElementById('rulesModal'),rulesBtn=document.getElementById('rules'),rulesClose=document.getElementById('rulesclose');
+  rulesBtn.addEventListener('click',()=>rulesModal.classList.add('on'));
+  rulesClose.addEventListener('click',()=>rulesModal.classList.remove('on'));
+  rulesModal.addEventListener('click',e=>{if(e.target===rulesModal)rulesModal.classList.remove('on');});
+}
+await paintOnce();
+
+// ---------- рендер ----------
+const renderer = new THREE.WebGLRenderer({antialias:false}); // "high-performance" алынды: гибрид видеокарталы (notebook) компьютерлерде WebGL бір GPU-ды, видео декодер екінші GPU-ды қолданғанда, әр видео кадры GPU-аралық көшіріліп, дәл осы "қату" тудырған
+// shortcut: logarithmicDepthBuffer:true осы жобаның EffectComposer (bloom/FXAA) құбырымен r128-де сәйкес келмей, экранды толық қарайтып тастады (екі платформада да) — кері қайтарылды; тöрдегі плинтус жыпылықтауы (z-fighting) әлі шешілмеген, оны басқа әдіспен (мыс., сол қабырғаларда плинтус қабырғадан алшақтығын ұлғайту) қайта қарау керек
+// графика деңгейі: мобильде средний (pr 1.25), компьютерде высокий (pr 1.5)
+// графика: телефонда да, компьютерде де толық сапа. Кадр баяуласа тек рендер ажыратымдылығы біртіндеп түседі (эффектілер өшпейді)
+const DPR_MAX=touch?2:1.5;
+let FILLCAP=touch?1600:1920;            // рендер буферінің ұзын қабырғасы (пиксель) — бейімделгіш жүйе төмендете алады
+const FILLCAP_MIN=touch?1000:1280;
+function effPR(){return Math.min(devicePixelRatio||1,DPR_MAX,FILLCAP/Math.max(innerWidth,innerHeight));}
+let PR=effPR();
+renderer.setPixelRatio(PR);
+function logDiag(){try{const gl=renderer.getContext(),dbg=gl.getExtension('WEBGL_debug_renderer_info');console.log('[diag] GPU:',dbg?gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL):'(белгісіз)','экран:',innerWidth+'x'+innerHeight,'PR:',PR,'буфер:',Math.round(innerWidth*PR)+'x'+Math.round(innerHeight*PR),'fullscreen:',!!document.fullscreenElement);}catch(e){}} // диагностика: қату қайталанса, осы жолды пайдаланушыдан сұра — DevTools ашық тұрса терезе кішірейіп, нақты толық экран санын жасыруы мүмкін, сол үшін resize/fullscreen сайын да қайта жазылады
+logDiag();
+renderer.setSize(innerWidth,innerHeight);
+// жүктелу кезінде экран "жартылай қара" болып көрінуі мүмкін еді: браузер жаңартылғанда innerHeight осы сәтте әлі дұрыс орнықпаған болуы ықтимал (бұрын мобильде ғана байқалған, енді десктопта да). doResize() төменде анықталады (функция hoisted), бірақ осында, канвас көрінуден бұрын ЕРТЕ шақырамыз — нақты мөлшерге өзін-өзі түзетсін
+setTimeout(()=>doResize(),150);setTimeout(()=>doResize(),500);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.1; // 0.95->1.1: bloom/grade алынғаннан кейін сурет тым күңгірт/тұсқыл болып көрінді — bloom-ды қайтармай, тек жарықтықты осылай көтердім (қосымша GPU шығыны жоқ, бір сан ғана)
+renderer.outputEncoding = THREE.sRGBEncoding;
+// нақты көлеңке картасы бір-ақ рет есептеледі (autoUpdate=false): жұмсақ көлеңке бар, бірақ кадр сайынғы шығыны жоқ
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;
+renderer.domElement.addEventListener('webglcontextrestored',()=>location.reload()); // телефон GPU жадын босатып тастаса, пісірілген текстуралар жоғалады — бетті қайта жүктейміз
+document.body.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x070404);
+scene.fog = new THREE.FogExp2(0x0b0606, 0.045);
+const camera = new THREE.PerspectiveCamera(62,innerWidth/innerHeight,0.15,40);
+// тік (портрет) экранда көлденең көрініс тым тарылмасын: көлденең бұрыш кемінде ~50° болатындай тік бұрышты кеңейтеміз
+function fitFov(){const a=innerWidth/innerHeight,need=2*Math.atan(Math.tan(50*Math.PI/360)/a)*180/Math.PI;camera.aspect=a;camera.fov=Math.min(82,Math.max(62,need));camera.updateProjectionMatrix();}
+fitFov();
+camera.rotation.order = 'YXZ';
+await yieldFrame('рендерер');
+
+const gfx=createGfx(THREE,renderer,touch);
+let pipe=null; // HDR кадр → raymarching шағылыс/сәуле → түс түзету (төменде, проектор дайын болғанда жасалады)
+try{const pm=new THREE.PMREMGenerator(renderer);scene.environment=pm.fromScene(new THREE.RoomEnvironment(),0.04).texture;pm.dispose();}catch(e){console.error('PMREM/environment орнату сәтсіз:',e);}
+await yieldFrame('освещение');
+
+// ---------- текстуралар ----------
+function canvasTex(w,h,draw,rx,ry){
+  const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);
+  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);t.anisotropy=renderer.capabilities.getMaxAnisotropy();t.encoding=THREE.sRGBEncoding;return t;
+}
+const wallGlowTex=(()=>{const c=document.createElement('canvas');c.width=128;c.height=256;const g=c.getContext('2d');
+  g.save();g.scale(1,2);const gr=g.createRadialGradient(64,58,2,64,64,63); // эллипс толығымен канвас ішінде, шетінде дәл 0 → тіктөртбұрыш көрінбейді
+  gr.addColorStop(0,'rgba(255,196,128,.6)');gr.addColorStop(.3,'rgba(255,170,100,.32)');gr.addColorStop(.65,'rgba(210,110,60,.1)');gr.addColorStop(1,'rgba(0,0,0,0)');
+  g.fillStyle=gr;g.fillRect(0,0,128,128);g.restore();const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;return t;})();
+const mapPH=canvasTex(1,1,(g,w,h)=>{g.fillStyle='#fff';g.fillRect(0,0,w,h);},1,1); // ак 1x1 placeholder: фото/видео кешігіп (желіден) келетін материалдарға бастапқыда map=null бермей, осыны береміз — нақты текстура келгенде тек АУЫСТЫРЫЛАДЫ (USE_MAP шейдер нұсқасы өзгермейді), сол арқылы ойын жүріп тұрғанда GPU-дің жаңа шейдер компиляциялап қатуын (Intel Iris Xe-де жүздеген мс-секундтар) болдырмайды — renderer.compile() бұл "map бар" нұсқасын боот соңында алдын ала дайындайды
+// ---------- PBR материалдар (түс + normal + roughness карталары, gfx.js ішінде GPU-да салынады) ----------
+const TX={floor:gfx.bakeTex('parquet',touch?1024:2048,1.8),wall:gfx.bakeTex('plaster',1024,3),marble:gfx.bakeTex('marble',1024,1),metal:gfx.bakeTex('metal',512,.5),fabric:gfx.bakeTex('fabric',512,.4)};
+const M=(o)=>new THREE.MeshStandardMaterial(Object.assign({roughness:.8},o));
+const ns=(v)=>new THREE.Vector2(v,v);
+// жарық картасын қабылдайтын материал: төбе шамдарының нақты жұмсақ жарығы мен көлеңкесі lightmap-тан оқылады, сондықтан сол шамдар қайта есептелмейді
+const LM_PH=new THREE.DataTexture(new Uint8Array([0,0,0,255]),1,1);LM_PH.needsUpdate=true;
+const recvMats=[];
+const SPOT_RD='RE_Direct( directLight, geometry, material, reflectedLight );\n\t}\n\t#pragma unroll_loop_end\n#endif\n#if ( NUM_DIR_LIGHTS';
+const only=(src,l)=>src.replace('RE_Direct( directLight, geometry, material, reflectedLight );','#if '+l.map(i=>'UNROLLED_LOOP_INDEX == '+i).join(' || ')+'\n\t\tif(directLight.visible)RE_Direct( directLight, geometry, material, reflectedLight );\n\t\t#endif'); // шам саны бірдей қалады, бірақ затқа қатысы жоқ шамдар есептелмейді
+function lite(m,l){const key='lite'+l.join('');m.userData.patch=key;const C=THREE.ShaderChunk.lights_fragment_begin.replace(SPOT_RD,only(SPOT_RD,l));m.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <lights_fragment_begin>',C);};m.customProgramCacheKey=()=>key;}
+function recv(m,kind){
+  m.lightMap=LM_PH;m.userData.patch='recv-'+kind;m.userData.recv=1;recvMats.push(m);
+  const C=THREE.ShaderChunk;
+  const lb=C.lights_fragment_begin.replace('#if ( NUM_POINT_LIGHTS > 0 ) && defined( RE_Direct )','#if 0').replace('#if ( NUM_SPOT_LIGHTS > 0 ) && defined( RE_Direct )','#if ( NUM_SPOT_LIGHTS > 0 ) && defined( RE_Direct )').replace(/directLight\.color \*= all\( bvec2\( directLight\.visible, receiveShadow \) \) \? getShadow\( spotShadowMap[^;]*;/,'directLight.color = vec3( 0.0 );').replace(SPOT_RD,only(SPOT_RD,kind==='velvet'?[3]:[1,2]));
+  const shade={wall:'lightMapIrradiance=lightMapIrradiance*.90+vec3(.30,.25,.21);lightMapIrradiance*=1.+.45*(wN.y-wG.y);',white:'lightMapIrradiance=(lightMapIrradiance+vec3(.12,.11,.10))*1.12*(1.+.75*wN.y);',floor:'lightMapIrradiance*=(.55+.45*pow(clamp(wN.y,0.,1.),6.))*clamp(dot(lightMapIrradiance,vec3(.33))*.62,.12,1.25);',
+    velvet:'float vf=clamp(-wN.z,0.,1.);lightMapIrradiance=lightMapIrradiance*1.05+vec3(.26,.21,.18);lightMapIrradiance*=.35+.75*pow(vf,8.)+.5*wN.y;float vr=pow(1.-clamp(dot(geometry.normal,geometry.viewDir),0.,1.),2.5);irradiance+=lightMapIrradiance*vr*1.5;'}[kind];
+  const lm=C.lights_fragment_maps.replace('irradiance += lightMapIrradiance;','vec3 wN=inverseTransformDirection(normal,viewMatrix),wG=inverseTransformDirection(normalize(vNormal),viewMatrix);\n'+shade+'\nirradiance += lightMapIrradiance;').replace('iblIrradiance += getLightProbeIndirectIrradiance( geometry, maxMipLevel );','iblIrradiance += getLightProbeIndirectIrradiance( geometry, maxMipLevel )*'+({floor:'.10',velvet:'1.0'}[kind]||'.8')+'*(.25+.75*min(1.,dot(lightMapIrradiance,vec3(.33))*1.3));').replace('#if defined( USE_ENVMAP ) && defined( RE_IndirectSpecular )',kind==='floor'||kind==='white'?'#if defined( USE_ENVMAP ) && defined( RE_IndirectSpecular )':'#if 0');
+  m.onBeforeCompile=s=>{
+    s.fragmentShader=s.fragmentShader.replace('#include <lights_fragment_begin>',lb).replace('#include <lights_fragment_maps>',lm);
+    if(kind==='floor'){ // бөлме қорабына түзетілген шағылыс: шамдар паркетте өз орнында көрінеді
+      s.vertexShader='varying vec3 vWP;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvWP=(modelMatrix*vec4(position,1.)).xyz;');
+      s.fragmentShader='varying vec3 vWP;\n'+s.fragmentShader.replace('#include <envmap_physical_pars_fragment>',C.envmap_physical_pars_fragment.replace('reflectVec = inverseTransformDirection( reflectVec, viewMatrix );',
+        'reflectVec = inverseTransformDirection( reflectVec, viewMatrix );\nif(vWP.x<-.05){vec3 q=max((vec3(0.,6.,7.1)-vWP)/reflectVec,(vec3(-12.,0.,-7.2)-vWP)/reflectVec);reflectVec=normalize(vWP+reflectVec*min(min(q.x,q.y),q.z)-vec3(-6.,3.2,0.));}').replace('return envMapColor.rgb * envMapIntensity;\n\t}\n#endif','return envMapColor.rgb * envMapIntensity * mix(1.,.3,smoothstep(-.5,.4,vWP.x));\n\t}\n#endif'));
+    }
+  };
+  m.customProgramCacheKey=()=>m.userData.patch;return m;
+}
+// төбе: прожекторлар мен шағылыс картасын есептемейді (оған бәрібір түспейді)
+function cheap(m){const C=THREE.ShaderChunk;m.userData.patch='cheap';m.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <lights_fragment_begin>',C.lights_fragment_begin.replace('#if ( NUM_SPOT_LIGHTS > 0 ) && defined( RE_Direct )','#if 0')).replace('#include <lights_fragment_maps>','');};m.customProgramCacheKey=()=>'cheap';return m;}
+const ceil=cheap(M({color:0xfffdf9,roughness:1,roughnessMap:TX.wall.roughnessMap,normalMap:TX.wall.normalMap,normalScale:ns(.25),side:THREE.DoubleSide,emissive:0xfff3e4,emissiveIntensity:.46,fog:false})); // төбе — ақ
+const wallM=recv(M({map:TX.wall.map,normalMap:TX.wall.normalMap,normalScale:ns(.55),roughnessMap:TX.wall.roughnessMap,roughness:.95}),'wall');wallM.color.setRGB(.205,.0045,.0055); // #7f0000 — бұрынғы түс
+const whiteR=recv(M({color:0xe9e3d8,roughness:.5,normalMap:TX.wall.normalMap,normalScale:ns(.12)}),'white'); // ақ бояу: панель, молдинг, арка қалыңдығы
+const wains=whiteR,frameM=M({color:0xf3eee4,roughness:.4});
+const brass=M({color:0xd9a94f,metalness:1,roughness:.34,roughnessMap:TX.metal.roughnessMap,normalMap:TX.metal.normalMap,normalScale:ns(.12)});brass.userData.boxUV=2;
+const gold=M({color:0xd8a446,metalness:.97,roughness:.32,roughnessMap:TX.metal.roughnessMap,normalMap:TX.metal.normalMap,normalScale:ns(.12),emissive:0x2a1800,emissiveIntensity:.2});gold.userData.boxUV=2;
+const velvet=M({color:0x4a040c,roughness:.95,map:TX.fabric.map,normalMap:TX.fabric.normalMap,normalScale:ns(.6)});velvet.userData.boxUV=2.5;
+
+// ---------- өлшемдер ----------
+const HW=6, X0=-12, Z0=-7.2, Z1=7.2;
+const solids=[];
+let focus=null,lastFocus=undefined;
+function box(w,h,d,mat,x,y,z,solid=true){
+  const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);scene.add(m);
+  if(solid)solids.push({minX:x-w/2,maxX:x+w/2,minZ:z-d/2,maxZ:z+d/2});
+  return m;
+}
+await yieldFrame('текстуры');
+
+// ---------- бөлме қабығы: әр бет жарық картасының (lightmap) өз аймағына жазылады ----------
+const floorMat=recv(M({map:TX.floor.map,normalMap:TX.floor.normalMap,normalScale:ns(.7),roughnessMap:TX.floor.roughnessMap,roughness:1,envMapIntensity:.62}),'floor');floorMat.userData.envSet=1;
+const ARCW=3.6,ARCS=2.4,ARCC=4.2,T=.2,ND=3; // арка: ені, тік бөлігі, төбесі; қабырға қалыңдығы; ойықтың артқы қабырғасы x=ND
+const REG={ // [атластағы орны (2048 торы), әлем нүктесі → (u,v) метр]
+  floor:[[0,0],(x,y,z)=>[x-X0,z-Z0]], west:[[880,0],(x,y,z)=>[z-Z0,y]], arch:[[880,448],(x,y,z)=>[z-Z0,y]], south:[[880,896],(x,y,z)=>[x-X0,y]],
+  vault:[[0,1056],null], nback:[[0,1296],(x,y,z)=>[z+ARCW/2,y]], nfloor:[[280,1296],(x,y,z)=>[z+ARCW/2,x]], curtain:[[880,1344],(x,y,z)=>[x-X0,y]]};
+const bakeGeos=[],shellCast=[];
+function setUV2(g,reg){const p=g.attributes.position,a=new Float32Array(p.count*2),[o,f]=REG[reg];
+  for(let i=0;i<p.count;i++){const c=f(p.getX(i),p.getY(i),p.getZ(i)),q=gfx.atlasUV(o,c[0],c[1]);a[i*2]=q[0];a[i*2+1]=q[1];}g.setAttribute('uv2',new THREE.BufferAttribute(a,2));return g;}
+function orient(g){ // үшбұрыш бағытын нормальға сәйкестендіру
+  const p=g.attributes.position,n=g.attributes.normal,ix=g.index,a=new THREE.Vector3(),b=new THREE.Vector3(),c=new THREE.Vector3(),q=new THREE.Vector3();
+  for(let i=0;i<ix.count;i+=3){const i0=ix.getX(i),i1=ix.getX(i+1),i2=ix.getX(i+2);a.fromBufferAttribute(p,i0);b.fromBufferAttribute(p,i1).sub(a);c.fromBufferAttribute(p,i2).sub(a);
+    if(b.cross(c).dot(q.fromBufferAttribute(n,i0))<0){ix.setX(i,i2);ix.setX(i+2,i0);}}return g;}
+function shell(g,mat,reg,cast,bake=true){if(reg!=='vault')setUV2(g,reg);orient(g);const m=new THREE.Mesh(g,mat);scene.add(m);
+  if(bake)bakeGeos.push(g.clone());if(cast){const c=new THREE.BufferGeometry();c.setAttribute('position',g.attributes.position.clone());c.setIndex(g.index.clone());shellCast.push(c);}return m;}
+const rect=(P,U,V,N,k)=>{ // тіктөртбұрыш: бұрыш нүктесі, екі қабырға векторы, нормаль; UV — метр/k
+  const g=new THREE.BufferGeometry(),p=[],n=[],u=[],lu=Math.hypot(...U),lv=Math.hypot(...V);
+  [[0,0],[1,0],[0,1],[1,1]].forEach(([a,b])=>{p.push(P[0]+U[0]*a+V[0]*b,P[1]+U[1]*a+V[1]*b,P[2]+U[2]*a+V[2]*b);n.push(...N);u.push(a*lu/k,b*lv/k);});
+  g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(n,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(u,2));g.setIndex([0,1,2,1,3,2]);return g;};
+const floorUV=g=>{const p=g.attributes.position,u=g.attributes.uv;for(let i=0;i<p.count;i++)u.setXY(i,p.getX(i)/1.8,-p.getZ(i)/1.8);return g;}; // шағылыс шейдері де осы формуланы қолданады (gfx.js floorSSR)
+const wall=(x0,x1,z0,z1)=>solids.push({minX:x0,maxX:x1,minZ:z0,maxZ:z1});
+shell(floorUV(rect([X0,0,Z0],[-X0,0,0],[0,0,Z1-Z0],[0,1,0],1.8)),floorMat,'floor');
+shell(floorUV(rect([0,0,-ARCW/2],[ND,0,0],[0,0,ARCW],[0,1,0],1.8)),floorMat,'nfloor');
+shell(rect([X0,0,Z0],[0,0,Z1-Z0],[0,HW,0],[1,0,0],3),wallM,'west');wall(X0-1,X0,Z0,Z1);
+shell(rect([X0,0,Z0],[-X0,0,0],[0,HW,0],[0,0,1],3),wallM,'south');wall(X0,0,Z0-1,Z0);
+const skyFrameM=M({color:0x08080a,roughness:.5}); // қара металл тор
+const skyBars=[],skyLamps=[]; // бәрі төменде бір-бір InstancedMesh-ке жиналады
+function skylightCeiling(cx,cz,w,d,y,mat){
+  const mar=1.45,sw=w-2*mar,sd=d-2*mar,SH=.55; // төбе жиегінің ені, терезе өлшемі, шахта тереңдігі
+  const sh=new THREE.Shape();sh.moveTo(-w/2,-d/2);sh.lineTo(w/2,-d/2);sh.lineTo(w/2,d/2);sh.lineTo(-w/2,d/2);sh.closePath();
+  const ho=new THREE.Path();ho.moveTo(-sw/2,-sd/2);ho.lineTo(-sw/2,sd/2);ho.lineTo(sw/2,sd/2);ho.lineTo(sw/2,-sd/2);ho.closePath();sh.holes.push(ho);
+  const c=new THREE.Mesh(new THREE.ShapeGeometry(sh),mat);c.rotation.x=Math.PI/2;c.position.set(cx,y,cz);scene.add(c); // беті төмен қарайды
+  // шахта қабырғалары (ішке қараған 4 бет; сыртынан көрінбейді)
+  [[0,-sd/2,0,sw],[0,sd/2,Math.PI,sw],[-sw/2,0,Math.PI/2,sd],[sw/2,0,-Math.PI/2,sd]].forEach(([x,z,ry,len])=>{
+    const p=new THREE.Mesh(new THREE.PlaneGeometry(len,SH),mat);p.rotation.y=ry;p.position.set(cx+x,y+SH/2,cz+z);scene.add(p);});
+  // қара жақтау мен тор
+  const yt=y+SH-.04,b=.09,nx=Math.max(3,Math.round(sw/1.7)),nz=Math.max(3,Math.round(sd/1.7));
+  skyBars.push([cx,yt,cz-sd/2,sw,.12,b*1.6],[cx,yt,cz+sd/2,sw,.12,b*1.6],[cx-sw/2,yt,cz,b*1.6,.12,sd],[cx+sw/2,yt,cz,b*1.6,.12,sd]);
+  for(let i=1;i<nx;i++)skyBars.push([cx-sw/2+sw*i/nx,yt,cz,b,.1,sd]);
+  for(let i=1;i<nz;i++)skyBars.push([cx,yt,cz-sd/2+sd*i/nz,sw,.1,b]);
+  const e=.035;skyBars.push([cx,y,cz-sd/2,sw+e,e,e],[cx,y,cz+sd/2,sw+e,e,e],[cx-sw/2,y,cz,e,e,sd],[cx+sw/2,y,cz,e,e,sd]); // төбе деңгейіндегі жұқа қара жиек
+  // шамдар: терезенің төрт жағымен, жиектің ортасында
+  const lx=w/2-mar/2,lz=d/2-mar/2,kx=Math.round(2*lx/1.75),kz=Math.round(2*lz/1.75);
+  for(let i=0;i<=kx;i++)for(const q of[-1,1])skyLamps.push([cx-lx+2*lx*i/kx,y,cz+q*lz]);
+  for(let i=1;i<kz;i++)for(const q of[-1,1])skyLamps.push([cx+q*lx,y,cz-lz+2*lz*i/kz]);
+}
+function archProfile(width,springH,crownH,wallH){ // аркалы есіктің пішіні: табалдырықтан crownH-ге дейінгі жарты эллипс доға
+  const sh=new THREE.Shape();
+  sh.moveTo(-width/2,wallH); sh.lineTo(width/2,wallH); sh.lineTo(width/2,springH);
+  sh.absellipse(0,springH,width/2,crownH-springH,0,Math.PI,false);
+  sh.lineTo(-width/2,wallH); sh.closePath();
+  return sh;
+}
+function archSoffit(width,springH,crownH,depth,n=48){ // арка қуысының төбесі (қабырға қалыңдығы бойымен) — жоғары қарағанда бос саңылау қалмасын
+  const pos=[];
+  for(let i=0;i<=n;i++){const a=Math.PI*i/n,x=Math.cos(a)*width/2,y=springH+Math.sin(a)*(crownH-springH);pos.push(x,y,0, x,y,depth);}
+  const idx=[];
+  for(let i=0;i<n;i++){const a0=i*2;idx.push(a0,a0+2,a0+1, a0+1,a0+2,a0+3);}
+  const g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  g.setIndex(idx);g.computeVertexNormals();
+  return g;
+}
+function archCasing(width,springH,crownH,r,n=48){ // еденнен бастап жиек бойлап жоғары, доғамен айнала жүгіретін қайма молдинг (плинтуспен түйіседі)
+  const pts=[],ns=12;for(let i=0;i<ns;i++)pts.push(new THREE.Vector3(-width/2,springH*i/ns,0));
+  for(let i=n;i>=0;i--){const a=Math.PI*i/n; pts.push(new THREE.Vector3(Math.cos(a)*width/2,springH+Math.sin(a)*(crownH-springH),0));}
+  for(let i=ns-1;i>=0;i--)pts.push(new THREE.Vector3(width/2,springH*i/ns,0));
+  return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),240,r,10,false);
+}
+const archWhite=M({color:0xf5f3ef,roughness:.9,emissive:0xffffff,emissiveIntensity:.07,side:THREE.DoubleSide}); // DoubleSide: екі бөлмеден де көрінеді
+skylightCeiling(X0/2,0,-X0,Z1-Z0,HW,ceil);
+
+// ---------- арка + ойық: аркадан әрі бөлме жоқ, оның орнында сандық пен капсула тұрған ойық ----------
+{
+  const s=new THREE.Shape();s.moveTo(Z0,0);s.lineTo(-ARCW/2,0);s.lineTo(-ARCW/2,ARCS);s.absellipse(0,ARCS,ARCW/2,ARCC-ARCS,Math.PI,0,true);s.lineTo(ARCW/2,0);s.lineTo(Z1,0);s.lineTo(Z1,HW);s.lineTo(Z0,HW);s.closePath();
+  const g=new THREE.ShapeGeometry(s,32);{const u=g.attributes.uv;for(let i=0;i<u.count;i++)u.setXY(i,u.getX(i)/3,u.getY(i)/3);}
+  g.rotateY(-Math.PI/2);g.translate(-T/2,0,0);shell(g,wallM,'arch',true);
+  // арка пішіні: сол жақ тік → доға → оң жақ тік; одан ойықтың бүйірі мен күмбезі бір үзіліссіз бет болып шығады
+  const pf=[];for(let i=0;i<=8;i++)pf.push([-ARCW/2,ARCS*i/8,1,0]);
+  for(let i=1;i<48;i++){const a=Math.PI-Math.PI*i/48,c=Math.cos(a),q=Math.sin(a);pf.push([c*ARCW/2,ARCS+q*(ARCC-ARCS),-c,-q]);}
+  for(let i=8;i>=0;i--)pf.push([ARCW/2,ARCS*i/8,-1,0]);
+  const vault=(x0,x1)=>{const g=new THREE.BufferGeometry(),p=[],n=[],u=[],u2=[],ix=[];let len=0;
+    pf.forEach(([z,y,nz,ny],i)=>{if(i)len+=Math.hypot(z-pf[i-1][0],y-pf[i-1][1]);for(const x of[x0,x1]){p.push(x,y,z);n.push(0,ny,nz);u.push(len/3,x/3);u2.push(...gfx.atlasUV(REG.vault[0],len,x+T/2));}
+      if(i){const k=i*2;ix.push(k-2,k-1,k,k-1,k+1,k);}});
+    g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(n,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(u,2));g.setAttribute('uv2',new THREE.Float32BufferAttribute(u2,2));g.setIndex(ix);return g;};
+  shell(vault(-T/2,T/2),whiteR,'vault',true);shell(vault(T/2,ND),wallM,'vault',true);
+  const b=new THREE.Shape();b.moveTo(-ARCW/2,0);b.lineTo(ARCW/2,0);b.lineTo(ARCW/2,ARCS);b.absellipse(0,ARCS,ARCW/2,ARCC-ARCS,0,Math.PI,false);b.closePath();
+  const bg=new THREE.ShapeGeometry(b,32);{const u=bg.attributes.uv;for(let i=0;i<u.count;i++)u.setXY(i,u.getX(i)/3,u.getY(i)/3);}
+  bg.rotateY(-Math.PI/2);bg.translate(ND,0,0);shell(bg,wallM,'nback',true);
+  const mold=new THREE.Mesh(archCasing(ARCW+.03,ARCS,ARCC+.015,.045),frameM);mold.rotation.y=-Math.PI/2;mold.position.set(-T/2-.01,0,0);scene.add(mold);
+  const mold2=new THREE.Mesh(archCasing(ARCW+.24,ARCS,ARCC+.12,.02),frameM);mold2.rotation.y=-Math.PI/2;mold2.position.set(-T/2-.008,0,0);scene.add(mold2);
+  wall(-T/2,1,Z0,-ARCW/2);wall(-T/2,1,ARCW/2,Z1);wall(1,ND+1,-ARCW/2-1,-ARCW/2);wall(1,ND+1,ARCW/2,ARCW/2+1);wall(ND,ND+1,-ARCW/2,ARCW/2);
+}
+
+// еденнен 1 м ақ панель + молдинг рамкалар
+const WH=1, bars=[];
+const WPLACE=(w,h,d,x,y,z,reg)=>{const g=new THREE.BoxGeometry(w,h,d);g.translate(x,y,z);setUV2(g,reg);scene.add(new THREE.Mesh(g,whiteR));};
+function wainscot(axis,fixed,nrm,a0,a1,reg){
+  const len=a1-a0,mid=(a0+a1)/2,B=(l,h,d,c,y,o)=>axis==='x'?WPLACE(l,h,d,c,y,fixed+nrm*o,reg):WPLACE(d,h,l,fixed+nrm*o,y,c,reg);
+  B(len,WH,.03,mid,WH/2,.035);B(len,.035,.075,mid,WH+.012,.04);B(len,.03,.055,mid,WH-.022,.035);B(len,.13,.045,mid,.065,.045);B(len,.02,.06,mid,.14,.045);
+  const gap=.14,n=Math.max(1,Math.round((len-gap)/1.1)),w=(len-gap*(n+1))/n,y0=.23,y1=.86,t=.028;
+  for(let i=0;i<n;i++){const s=a0+gap+i*(w+gap),c=s+w/2,yc=(y0+y1)/2,hh=y1-y0;
+    const Q=(l,hor,c,y)=>{const g=new THREE.CylinderGeometry(t*.62,t*.62,l,8,1,true);if(hor)g.rotateZ(Math.PI/2);if(axis!=='x')g.rotateY(Math.PI/2);const P=axis==='x'?[c,y,fixed+nrm*.052]:[fixed+nrm*.052,y,c];g.translate(...P);setUV2(g,reg);scene.add(new THREE.Mesh(g,whiteR));};
+    Q(w,1,c,y1);Q(w,1,c,y0);Q(hh,0,s,yc);Q(hh,0,s+w,yc);
+    const q=.05;B(w-2*q,.008,.012,c,y1-q,.054);B(w-2*q,.008,.012,c,y0+q,.054);B(.008,hh-2*q,.012,s+q,yc,.054);B(.008,hh-2*q,.012,s+w-q,yc,.054);}
+}
+wainscot('x',Z0,1,X0,-T/2,'south'); // Z1 қабырғасында перде мен экран тұр — панель жоқ
+wainscot('z',X0,1,Z0,Z1,'west');
+wainscot('z',-T/2,-1,Z0,-ARCW/2-.14,'arch');wainscot('z',-T/2,-1,ARCW/2+.14,Z1,'arch');
+
+
+// ---------- фото шынысы (жерге түсетін көлеңкелер енді жарық картасында: жалған дақтар алынды) ----------
+const photoGlass=new THREE.MeshStandardMaterial({color:0xffffff,metalness:1,roughness:.04,transparent:true,opacity:.09,depthWrite:false});
+await yieldFrame('комната');
+
+
+// ---------- жарық ----------
+scene.add(new THREE.AmbientLight(0x3f251e,0.22)); // .35->.28->.22: жалпы жарық сәл азайды, экспонат спотына қарағанда контраст көбейсін үшін (key/fill қатынасы: бұрыштар қараңғырақ, спот/шам жарығы соғұрлым "бөлек тұрған" болып көрінеді)
+scene.add(new THREE.HemisphereLight(0xffe6c8,0x1a0808,0.11)); // .18->.14->.11: сол себеппен
+const lampDisc=new THREE.MeshBasicMaterial({color:0xffffff,toneMapped:false,fog:false});
+// люстралар алынды: жарықты төбе терезесінің жиегіндегі кіріктірілген шамдар береді (әр шам — арзан геометрия+сәуле суреті; нақты шам саны бөлме сайын 1–2, FPS түспейді)
+{
+  const inst=(geo,mat,list,fn)=>{const im=new THREE.InstancedMesh(geo,mat,list.length),o=new THREE.Object3D();
+    list.forEach((e,i)=>{o.position.set(0,0,0);o.rotation.set(0,0,0);o.scale.set(1,1,1);fn(o,e);o.updateMatrix();im.setMatrixAt(i,o.matrix);});im.matrixAutoUpdate=false;scene.add(im);return im;};
+  inst(new THREE.BoxGeometry(1,1,1),skyFrameM,skyBars,(o,[x,y,z,w,h,d])=>{o.position.set(x,y,z);o.scale.set(w,h,d);});
+  const down=(o,[x,y,z],dy)=>{o.position.set(x,y-dy,z);o.rotation.x=Math.PI/2;};
+  inst(new THREE.RingGeometry(.07,.1,28),M({color:0x1a1412,roughness:.4,metalness:.4}),skyLamps,(o,e)=>down(o,e,.006));
+  inst(new THREE.CircleGeometry(.072,24),lampDisc,skyLamps,(o,e)=>down(o,e,.008));
+  const halo=document.createElement('canvas');halo.width=halo.height=128;const g=halo.getContext('2d'),gr=g.createRadialGradient(64,64,2,64,64,64);
+  gr.addColorStop(0,'rgba(255,236,205,.95)');gr.addColorStop(.18,'rgba(255,205,150,.5)');gr.addColorStop(.5,'rgba(255,150,90,.13)');gr.addColorStop(1,'rgba(255,120,60,0)');g.fillStyle=gr;g.fillRect(0,0,128,128);
+  const ht=new THREE.CanvasTexture(halo);ht.encoding=THREE.sRGBEncoding;
+  inst(new THREE.PlaneGeometry(1.0,1.0),new THREE.MeshBasicMaterial({map:ht,transparent:true,opacity:.8,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false,fog:false}),skyLamps,(o,e)=>down(o,e,.012));
+}
+const roomLight=new THREE.PointLight(0xffc890,.62,18,1.4);roomLight.position.set(X0/2,HW-1,0);scene.add(roomLight); // экспонаттарға жұмсақ толтырғыш жарық
+const keyLight=new THREE.SpotLight(0xffdcb0,.95,0,.92,.6,0);keyLight.position.set(X0/2,10.5,0);keyLight.target.position.set(X0/2,0,0); // төбе терезесінен түсетін негізгі жарық — нақты жұмсақ көлеңке береді
+keyLight.castShadow=true;keyLight.shadow.mapSize.set(touch?1024:2048,touch?1024:2048);keyLight.shadow.camera.near=3;keyLight.shadow.camera.far=12;keyLight.shadow.bias=-.0006;keyLight.shadow.radius=1.6;keyLight.shadow.normalBias=.012;scene.add(keyLight,keyLight.target);
+// түнгі аспан: күмбез бен жұлдыздар камерамен бірге жүреді (шексіз алыс), тек терезе саңылауларынан көрінеді
+const skyU={uT:{value:0},uH:{value:256}};
+{
+  const VS='vec4 p=projectionMatrix*vec4(mat3(viewMatrix)*position,1.0);gl_Position=p.xyww;';
+  const dome=new THREE.Mesh(new THREE.SphereGeometry(10,32,16),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,
+    vertexShader:'varying vec3 d;void main(){d=position;'+VS+'}',
+    fragmentShader:'varying vec3 d;void main(){vec3 n=normalize(d);float h=clamp(n.y,0.0,1.0);'+
+      'vec3 c=mix(vec3(.013,.050,.215),vec3(.0022,.0075,.046),smoothstep(.15,1.0,h));'+
+      'vec2 q=n.xz/(h+.35);float w=sin(q.x*3.1+sin(q.y*2.3)*1.4)*sin(q.y*2.7+sin(q.x*1.9)*1.7);'+
+      'c*=1.0+.22*w;gl_FragColor=vec4(c,1.0);\n#include <encodings_fragment>\n}'}));
+  dome.frustumCulled=false;dome.renderOrder=5;scene.add(dome); // қабырғалардан КЕЙІН сызылады — тек ашық тұрған пиксельдер ғана есептеледі
+  const st=document.createElement('canvas');st.width=256;st.height=128;const g=st.getContext('2d'); // сол жағы — кәдімгі жұлдыз, оң жағы — сәулелі үлкен жұлдыз
+  const rad=(x,r,stops)=>{const gr=g.createRadialGradient(x,64,0,x,64,r);stops.forEach(([o,a])=>gr.addColorStop(o,'rgba(255,255,255,'+a+')'));g.fillStyle=gr;g.fillRect(x-64,0,128,128);};
+  g.globalCompositeOperation='lighter';
+  rad(64,62,[[0,1],[.16,1],[.3,.42],[.6,.1],[1,0]]);rad(192,62,[[0,1],[.09,1],[.2,.4],[.5,.1],[1,0]]);
+  for(const v of[0,1]){g.save();g.translate(192,64);if(v)g.rotate(Math.PI/2);const gr=g.createLinearGradient(-62,0,62,0);gr.addColorStop(0,'rgba(255,255,255,0)');gr.addColorStop(.5,'rgba(255,255,255,.95)');gr.addColorStop(1,'rgba(255,255,255,0)');
+    g.fillStyle=gr;g.beginPath();g.moveTo(-62,0);g.lineTo(0,-3);g.lineTo(62,0);g.lineTo(0,3);g.fill();g.restore();}
+  const tex=new THREE.CanvasTexture(st),pos=[],a=[],N=1500;
+  for(let i=0;i<N;i++){const y=.1+.9*Math.random(),f=Math.random()*6.2832,r=Math.sqrt(1-y*y),big=i%9===0,u=Math.random();
+    pos.push(10*r*Math.cos(f),10*y,10*r*Math.sin(f));a.push(big?.044+.034*u:.010+.016*u*u,Math.random()*6.2832,big?1:0,Math.random());}
+  const ge=new THREE.BufferGeometry();ge.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));ge.setAttribute('a',new THREE.Float32BufferAttribute(a,4));
+  const pts=new THREE.Points(ge,new THREE.ShaderMaterial({uniforms:Object.assign(skyU,{map:{value:tex}}),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+    vertexShader:'attribute vec4 a;uniform float uT,uH;varying vec3 c;varying float b;void main(){b=a.z;float k=.72+.28*sin(uT*(.7+a.w*1.8)+a.y);'+
+      'c=mix(vec3(.62,.78,1.0),vec3(1.0,.93,.82),a.w)*k*(.75+.6*a.z);gl_PointSize=max(2.0,a.x*uH*(.85+.15*k));'+VS+'}',
+    fragmentShader:'uniform sampler2D map;varying vec3 c;varying float b;void main(){float m=texture2D(map,vec2((gl_PointCoord.x+b)*.5,gl_PointCoord.y)).a;gl_FragColor=vec4(c*m*1.9,m);\n#include <encodings_fragment>\n}'}));
+  pts.frustumCulled=false;pts.renderOrder=-5;scene.add(pts); // басқа мөлдір заттардың астында
+}
+await yieldFrame('свет');
+
+// ---------- төбе бұрыштарындағы колонкалар (әр бөлмеде 4) ----------
+const MUSIC=['music/m1.m4a'];
+const MT=['IL HAN — Kelin'];
+const speakers=[];
+{
+  const body=M({color:0x111112,roughness:.55,metalness:.15});
+  const grille=canvasTex(128,192,(c,w,h)=>{c.fillStyle='#0b0b0c';c.fillRect(0,0,w,h);c.fillStyle='#1c1c1f';for(let y=3;y<h;y+=6)for(let x=(y/6%2)*3+3;x<w;x+=6){c.beginPath();c.arc(x,y,1.4,0,7);c.fill();}},1,1);
+  const gm=new THREE.MeshStandardMaterial({map:grille,roughness:.8});
+  const led=new THREE.MeshBasicMaterial({color:0xffb347});
+  function speaker(x,y,z,wx,wz){
+    const g=new THREE.Group();g.position.set(x,y,z);scene.add(g);
+    g.lookAt(new THREE.Vector3(wx,1.4,wz));
+    const W=.3,Hh=.46,D=.26;
+    const sh=new THREE.Shape(),r=.04;sh.moveTo(-W/2+r,-Hh/2);sh.lineTo(W/2-r,-Hh/2);sh.quadraticCurveTo(W/2,-Hh/2,W/2,-Hh/2+r);sh.lineTo(W/2,Hh/2-r);sh.quadraticCurveTo(W/2,Hh/2,W/2-r,Hh/2);sh.lineTo(-W/2+r,Hh/2);sh.quadraticCurveTo(-W/2,Hh/2,-W/2,Hh/2-r);sh.lineTo(-W/2,-Hh/2+r);sh.quadraticCurveTo(-W/2,-Hh/2,-W/2+r,-Hh/2);
+    const bg=new THREE.ExtrudeGeometry(sh,{depth:D,bevelEnabled:true,bevelThickness:.01,bevelSize:.01,bevelSegments:2});bg.translate(0,0,-D);
+    g.add(new THREE.Mesh(bg,body));
+    const fr=new THREE.Mesh(new THREE.PlaneGeometry(W-.03,Hh-.03),gm);fr.position.z=.012;g.add(fr);
+    // вуфер және твитер
+    const cone=new THREE.Group();cone.userData.dyn=1;cone.position.set(0,-.06,.014);g.add(cone);
+    cone.add(new THREE.Mesh(new THREE.TorusGeometry(.1,.008,10,40),gold));
+    const c1=new THREE.Mesh(new THREE.CircleGeometry(.092,40),M({color:0x1a1a1c,roughness:.4,metalness:.3}));cone.add(c1);
+    const cap=new THREE.Mesh(new THREE.SphereGeometry(.03,20,10,0,Math.PI*2,0,Math.PI/2),M({color:0x2a2a2e,roughness:.3,metalness:.4}));cap.rotation.x=Math.PI/2;cone.add(cap);
+    const tw=new THREE.Mesh(new THREE.TorusGeometry(.035,.006,8,28),gold);tw.position.set(0,.14,.014);g.add(tw);
+    const td=new THREE.Mesh(new THREE.SphereGeometry(.022,16,8,0,Math.PI*2,0,Math.PI/2),M({color:0x333338,roughness:.25,metalness:.6}));td.rotation.x=Math.PI/2;td.position.set(0,.14,.014);g.add(td);
+    const l=new THREE.Mesh(new THREE.CircleGeometry(.006,10),led);l.position.set(.1,-.2,.014);g.add(l);
+    // қабырғаға бекітетін кронштейн
+    const back=new THREE.Vector3(0,0,-D-.01).applyMatrix4(g.matrixWorld.clone().compose(g.position,g.quaternion,new THREE.Vector3(1,1,1)));
+    const wall=new THREE.Vector3(x+(x<wx?-1:1)*.22,y+.05,z+(z<wz?-1:1)*.22);
+    const d=wall.clone().sub(back),arm=new THREE.Mesh(new THREE.CylinderGeometry(.018,.018,d.length(),10),gold);
+    arm.position.copy(back).add(wall).multiplyScalar(.5);arm.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());scene.add(arm);
+    const plate=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,.02,20),gold);plate.position.copy(wall);plate.quaternion.copy(arm.quaternion);scene.add(plate);
+    g.updateMatrix();g.matrixAutoUpdate=false; // динамик корпусы қозғалмайды (тек ішкі cone дыбысқа қарай дірілдейді — соған тиіспедім)
+    arm.updateMatrix();arm.matrixAutoUpdate=false;plate.updateMatrix();plate.matrixAutoUpdate=false;
+    speakers.push({g,cone});
+  }
+  const o=.3,o2=.5;
+  // I бөлме (перде жағындағылар пердеден алдырақ)
+  speaker(X0+o,HW-.45,Z0+o,-6,0); speaker(-0.1-o,HW-.45,Z0+o,-6,0);
+  speaker(X0+o,HW-.45,Z1-o,-6,0); speaker(-0.1-o,HW-.45,Z1-o,-6,0);
+}
+// ---------- музыка: бір ойнатқыш → 8 колонка (кеңістіктік дыбыс) ----------
+const listener=new THREE.AudioListener();camera.add(listener);
+const music=new Audio();music.preload='auto';let mi=0,musicOn=true,audioReady=false,analyser=null,mGain=null,aData=null;
+music.addEventListener('ended',()=>{if(!MUSIC.length)return;mi=(mi+1)%MUSIC.length;loadAsset(MUSIC[mi]).then(u=>{music.src=u;syncAudio();});});
+let toastT=0;music.addEventListener('play',()=>{const t=document.getElementById('toast');if(!t)return;t.textContent='♪ '+MT[mi];t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),4500);});
+const discOn=()=>!!(proj&&proj.playing);
+function syncAudio(){const go=musicOn&&!discOn();if(go){if(music.src&&music.paused)music.play().catch(()=>{});}else music.pause();} // диск ойнағанда музыка кідіреді
+// ---------- аяқ дыбысы: паркет үстіндегі қадам (файлсыз, WebAudio-да синтезделеді; залдың жаңғырығымен) ----------
+const steps={bufs:null,out:null,last:-1,side:1};
+function initSteps(ctx){
+  const sr=ctx.sampleRate,mk=(dur,fn)=>{const b=ctx.createBuffer(1,Math.floor(dur*sr),sr),d=b.getChannelData(0);fn(d);return b;};
+  steps.bufs=[];
+  for(let v=0;v<8;v++)steps.bufs.push(mk(.34,d=>{
+    const r=()=>Math.random()*2-1,f1=92+Math.random()*26,f2=205+Math.random()*50,f3=430+Math.random()*120,toe=.058+Math.random()*.03,ta=.42+Math.random()*.2;let lp=0,lp2=0,hp=0;
+    for(let i=0;i<d.length;i++){const t=i/sr,n=r();lp+=(n-lp)*.20;lp2+=(lp-lp2)*.30;hp=n-lp;
+      const hit=(t0,a)=>{const u=t-t0;if(u<0)return 0;const at=Math.min(1,u/.0012);
+        return a*at*(Math.sin(6.2832*f1*u*(1-u*.9))*Math.exp(-u*34)*.85+Math.sin(6.2832*f2*u)*Math.exp(-u*52)*.38+Math.sin(6.2832*f3*u)*Math.exp(-u*85)*.17+lp2*Math.exp(-u*62)*1.5+hp*Math.exp(-u*430)*.16);};
+      d[i]=(hit(0,1)+hit(toe,ta)+lp2*.10*Math.exp(-Math.pow((t-toe-.05)/.045,2)))*.62;} // өкше → ұш → табан сырғуы
+  }));
+  const ir=ctx.createBuffer(2,Math.floor(1.3*sr),sr);for(let c=0;c<2;c++){const d=ir.getChannelData(c);let l=0;for(let i=0;i<d.length;i++){const t=i/sr;l+=((Math.random()*2-1)-l)*(.55-.4*t/1.3);d[i]=t<.011?0:l*Math.exp(-t*5.2);}}
+  const conv=ctx.createConvolver();conv.buffer=ir;const wet=ctx.createGain();wet.gain.value=.34;
+  steps.out=ctx.createGain();steps.out.gain.value=.13; // қадам дыбысының қаттылығы (бұрын .55)
+  steps.out.connect(listener.getInput());steps.out.connect(conv);conv.connect(wet);wet.connect(listener.getInput());
+}
+function playStep(run){
+  if(!steps.bufs)return;const ctx=listener.context;if(ctx.state!=='running')return;
+  let i;do{i=Math.floor(Math.random()*steps.bufs.length);}while(i===steps.last);steps.last=i;steps.side*=-1;
+  const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=steps.bufs[i];s.playbackRate.value=(run?1.08:.97)+Math.random()*.1;g.gain.value=(run?.95:.68)*(.86+Math.random()*.28)*(discOn()?.55:1);
+  s.connect(g);if(ctx.createStereoPanner){const p=ctx.createStereoPanner();p.pan.value=steps.side*.13;g.connect(p);p.connect(steps.out);}else g.connect(steps.out);
+  s.start();window.__steps=(window.__steps||0)+1;
+}
+function initAudio(){
+  try{listener.context.resume();}catch(e){}
+  if(audioReady||!MUSIC.length)return;audioReady=true;setTimeout(()=>{try{initSteps(listener.context);}catch(e){console.error('қадам дыбысы:',e);}},400); // музыка бірінші басталсын
+  const ctx=listener.context,src=ctx.createMediaElementSource(music);
+  mGain=ctx.createGain();analyser=ctx.createAnalyser();analyser.fftSize=256;aData=new Uint8Array(analyser.frequencyBinCount);
+  src.connect(mGain);mGain.connect(analyser);
+  speakers.forEach(s=>{const pa=new THREE.PositionalAudio(listener);pa.setNodeSource(mGain);pa.setRefDistance(3);pa.setRolloffFactor(1.1);pa.setVolume(.4);s.g.add(pa);});
+  if(music.src)syncAudio();else musicReady.then(syncAudio); // файл жүктеу экранында-ақ дайындалған — «Войти» басылған сәтте бірден ойнайды
+}
+// бірінші музыка жүктеу кезінде алдын ала ашылады
+const musicReady=loadAsset(MUSIC[0]).then(u=>new Promise(res=>{let ok=false;const fin=()=>{if(!ok){ok=true;res();}};
+
+  music.addEventListener('canplaythrough',fin,{once:true});setTimeout(fin,3000);music.src=u;music.load();}));
+function toggleMusic(){if(!MUSIC.length)return;musicOn=!musicOn;if(musicOn)initAudio();syncAudio();const b=document.getElementById('mus');if(b)b.classList.toggle('off',!musicOn);}
+await yieldFrame('звук');
+
+// ---------- фотолар ----------
+const PH=[ // a — қатынасы, f — слайдшоуда қиылғанда ортаға алынатын биіктік (0 — үсті, 1 — асты)
+  {t:'Букет для неё',a:0.5547,f:0.22},
+  {t:'Вместе',a:0.5625,f:0.25},
+  {t:'Разговор на кухне',a:0.5518,f:0.21},
+  {t:'В ожидании малыша',a:0.5469,f:0.31},
+  {t:'Мама и малыш',a:0.5493,f:0.36},
+  {t:'Мама и сын',a:0.6665,f:0.38},
+  {t:'Мамин любимчик',a:0.6665,f:0.47},
+  {t:'Золовка посередине',a:0.6665,f:0.48},
+  {t:'Не все в восторге',a:1.7768,f:0.50},
+  {t:'Вся семья в сборе',a:1.7768,f:0.50}
+];
+const loader=new THREE.TextureLoader();
+let pending=PH.length;
+const photos=[], photoMeshes=[], photoTex=[];
+const MAT=0.13, FR=0.09;
+function plaqueTex(n,t){
+  return canvasTex(512,128,(g,w,h)=>{
+    g.fillStyle='#14100c';g.fillRect(0,0,w,h);
+    g.fillStyle='#c9a24a';g.font='500 26px Rubik, sans-serif';g.fillText(String(n).padStart(2,'0')+' / '+PH.length,28,46);
+    g.fillStyle='#efe3c8';g.font='italic 40px "Cormorant Garamond", Georgia, serif';g.fillText(t,28,98);
+  },1,1);
+}
+// idx — фото нөмірі (1..10), (x,z) — қабырға беті, (nx,nz) — бөлмеге бағыт, h — фото биіктігі
+function framed(idx,x,z,nx,nz,h,ps=1){
+  const info=PH[idx-1], w=h*info.a;
+  const fw=w+2*MAT+2*FR, fh=h+2*MAT+2*FR;
+  const gr=new THREE.Group();gr.position.set(x,0,z);gr.rotation.y=Math.atan2(nx,nz);scene.add(gr);
+  const cy=Math.max(2.5,1.45+fh/2);
+  const add=(geo,mat,px,py,pz)=>{const m=new THREE.Mesh(geo,mat);m.position.set(px,py,pz);gr.add(m);return m;};
+  const g=gold.clone();g.userData={own:1,boxUV:2};
+  // алтын рамка: төрт жиек, ішкі көлеңке, паспарту
+  add(new THREE.BoxGeometry(fw,FR,0.14),g,0,cy+fh/2-FR/2,0.07);
+  add(new THREE.BoxGeometry(fw,FR,0.14),g,0,cy-fh/2+FR/2,0.07);
+  add(new THREE.BoxGeometry(FR,fh-2*FR,0.14),g,-fw/2+FR/2,cy,0.07);
+  add(new THREE.BoxGeometry(FR,fh-2*FR,0.14),g,fw/2-FR/2,cy,0.07);
+  add(new THREE.BoxGeometry(fw-2*FR+0.004,fh-2*FR+0.004,0.06),M({color:0x0c0806}),0,cy,0.03);
+  add(new THREE.PlaneGeometry(w+2*MAT,h+2*MAT),M({color:0xefe8da,roughness:.9}),0,cy,0.065);
+  add(new THREE.BoxGeometry(w+0.02,h+0.02,0.004),M({color:0x2a1f12}),0,cy,0.066);
+  const pm=new THREE.MeshStandardMaterial({color:0x222222,roughness:.55,map:mapPH});
+  const photo=add(new THREE.PlaneGeometry(w,h),pm,0,cy,0.07);
+  add(new THREE.PlaneGeometry(w+2*MAT,h+2*MAT),photoGlass,0,cy,0.112);
+  loadAsset('photos/p'+idx+'.jpg').then(u=>loader.load(u,tex=>{tex.encoding=THREE.sRGBEncoding;tex.anisotropy=renderer.capabilities.getMaxAnisotropy();photoTex[idx-1]=tex;pm.map=tex;pm.color.set(0xffffff);pm.needsUpdate=true;done();},undefined,done),done);
+  // тақтайша
+  add(new THREE.PlaneGeometry(0.56,0.14),new THREE.MeshStandardMaterial({map:plaqueTex(idx,info.t),roughness:.6}),ps*(fw/2+0.36),cy-fh/2+0.12,0.012);
+  // сурет шамы
+  const ly=cy+fh/2+0.2;
+  add(new THREE.CylinderGeometry(.035,.035,fw*.55,16),brass,0,ly,0.24).rotation.z=Math.PI/2;
+  add(new THREE.BoxGeometry(0.03,0.03,0.24),brass,-fw*.18,ly,0.12);add(new THREE.BoxGeometry(0.03,0.03,0.24),brass,fw*.18,ly,0.12);
+  const strip=add(new THREE.BoxGeometry(fw*.5,0.012,0.04),new THREE.MeshBasicMaterial({color:0x6b5232}),0,ly-0.035,0.24);strip.userData.keep=1;
+  // прожектор
+  const sp=new THREE.SpotLight(0xffe2b0,2.2,10,Math.atan((fh/2+0.35)/2.6),0.55,1.3);
+  sp.position.set(0,cy+fh/2+1.9,1.8);gr.add(sp); // тек орны/бұрышы үшін — төменде сахнадан алынады, оның орнына 2 ортақ «жақындағанда жанатын» прожектор жұмыс істейді
+  // қабырғадағы жылы жарық дағы (нақты шам емес — арзан сурет): картина қараңғы қалмасын, жақындағанда нақты прожектор қосылады
+  const glowM=new THREE.MeshBasicMaterial({map:wallGlowTex,transparent:true,opacity:.5,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false,fog:false});
+  const glow=add(new THREE.PlaneGeometry(fw+1.3,fh+1.9),glowM,0,cy+0.32,0.004);glow.renderOrder=-1;
+  const tg=new THREE.Object3D();tg.position.set(0,cy,0);gr.add(tg);sp.target=tg;
+  // музей ленталары
+  const d=0.9,hx=fw/2+0.28,top=0.92;
+  [-hx,hx].forEach(px=>{
+    add(new THREE.CylinderGeometry(.15,.17,.03,24),gold,px,.015,d);
+    add(new THREE.CylinderGeometry(.026,.026,top,12),gold,px,top/2,d);
+    add(new THREE.SphereGeometry(.055,16,12),gold,px,top+.03,d);
+  });
+  const curve=new THREE.CatmullRomCurve3([new THREE.Vector3(-hx,top-.03,d),new THREE.Vector3(-hx/2,top-.17,d),new THREE.Vector3(0,top-.21,d),new THREE.Vector3(hx/2,top-.17,d),new THREE.Vector3(hx,top-.03,d)]);
+  add(new THREE.TubeGeometry(curve,40,.024,10,false),velvet,0,0,0);
+  const c=Math.cos(gr.rotation.y),sn=Math.sin(gr.rotation.y);
+  const pts=[[-hx-.15,0],[hx+.15,0],[-hx-.15,d+.15],[hx+.15,d+.15]].map(([lx,lz])=>[x+lx*c+lz*sn,z-lx*sn+lz*c]);
+  solids.push({minX:Math.min(...pts.map(p=>p[0])),maxX:Math.max(...pts.map(p=>p[0])),minZ:Math.min(...pts.map(p=>p[1])),maxZ:Math.max(...pts.map(p=>p[1]))});
+  const rec={idx,info,g,sp,strip,k:0,near:0,glowM};photo.userData.rec=rec;photos.push(rec);photoMeshes.push(photo);
+  gr.traverse(o=>{const m=o.material;if(m&&m.isMeshStandardMaterial&&![gold,brass,velvet,photoGlass].includes(m))m.userData.pic=1;});
+  gr.updateMatrix();gr.matrixAutoUpdate=false; // рамка тобы ешқашан қозғалмайды — матрицаны әр кадр сайын қайта есептемей тастаймыз
+}
+function done(){pending--;if(pending<=0){photosDone=true;checkFullyLoaded();}}
+// Барлық фото I бөлмеде: есікке қарсы, сол жақ және есік қабырғасы (оң жақ бос)
+framed(5,X0,4.6,1,0,1.9); framed(10,X0,0,1,0,2.0); framed(6,X0,-4.6,1,0,1.8);
+framed(7,-9.7,Z0,0,1,1.6); framed(9,-6.0,Z0,0,1,1.7); framed(8,-2.3,Z0,0,1,1.6);
+framed(1,-0.1,-5.6,-1,0,1.65,-1); framed(2,-0.1,-3.3,-1,0,1.65,-1); // аркадан (|z|<ARCW/2=1.8) кем дегенде жарты сурет ені қашық, соқтықпасын
+framed(3,-0.1,3.3,-1,0,1.65); framed(4,-0.1,5.6,-1,0,1.65);
+// жеке прожекторлардың орнына — 2 ортақ прожектор (I бөлме): ойыншыға ең жақын картиналарға жұмсақ қосылады
+const photoSpots=[];
+{
+  const v=new THREE.Vector3();
+  photos.forEach((p,i)=>{const sp=p.sp;sp.updateWorldMatrix(true,false);p.spW=sp.getWorldPosition(new THREE.Vector3());p.tgW=sp.target.getWorldPosition(new THREE.Vector3());p.spAng=sp.angle;
+    p.cW=photoMeshes[i].getWorldPosition(new THREE.Vector3());sp.parent.remove(sp);p.sp=null;});
+  for(let i=0;i<2;i++){const s=new THREE.SpotLight(0xffe2b0,0,10,.5,.55,1.3),tg=new THREE.Object3D();s.position.set(-5,6,-1+i*2);tg.position.set(-5,0,0);s.target=tg;scene.add(s,tg);photoSpots.push({s,tg,p:null,cur:0});}
+}
+await yieldFrame('фотографии');
+
+// ---------- кинопроектор және пердедегі «бейне» ----------
+const VT=['Танец для мамы','Любимый герой'];
+let projUpdate=null,proj=null,projBeam=null;
+function buildProjector(xa,W,Hc,z0,foldZ){
+  const cx=(xa+xa+W)/2;                    // перде ортасы (x)
+  const SW=7.7,SH=5.0,SY=3.12;         // экран өлшемі мен биіктігі
+  const PX=cx,PY=1.42,PZ=0.25;            // объектив орны
+  // 1) бейне: фотолардан жасалған кино-слайдшоу (canvas)
+  // бейне толығымен GPU-да құрастырылады (бұрын әр кадр сайын 2D canvas салынып, GPU-ға қайта жүктелетін — жүргендегі қатудың басты себебі)
+  const srt=new THREE.WebGLRenderTarget(touch?1001:1386,touch?650:900,{minFilter:THREE.LinearMipmapLinearFilter,magFilter:THREE.LinearFilter,generateMipmaps:true,depthBuffer:false,stencilBuffer:false});
+  const tex=srt.texture;tex.encoding=THREE.sRGBEncoding;
+  const DUR=6,FADE=1.4;
+  // дискілерден бейне ойнату — бір ғана <video> (бірнеше декодерді бірге ашық ұстау мобильде/десктопта тұрақсыздық пен қатуды тудырған)
+  const video=document.createElement('video');video.playsInline=true;video.preload='auto';video.setAttribute('playsinline','');
+  video.style.cssText='position:fixed;left:0;bottom:0;width:4px;height:4px;opacity:.01;pointer-events:none;z-index:1';document.body.appendChild(video); // экран ішінде тұруы керек: сыртқа шығарылса, браузер видео кадрларын сиретіп жібереді; DOM-ға тіркелмесе кадр декодталмайды — бірақ display:none емес, экраннан тыс жылжыту керек
+  let mode='slides',vidN=0,modeT=0;
+  const toSlides=()=>{mode='slides';vidN=0;try{video.pause();}catch(e){}
+    try{listener.context.resume();}catch(e){} // мобильде видео дыбысы ойнағанда фон музыкасының AudioContext-і тоқтап қалады — видео жабылғанда қайта іске қосамыз
+    if(audioReady)syncAudio(); // диск тоқтады — әуен мен озвучка тоқтаған жерінен жалғасады
+  };
+  const missing=(n)=>{mode='missing';vidN=n;modeT=0;try{video.pause();}catch(e){}};
+  video.addEventListener('ended',toSlides);
+  video.addEventListener('error',()=>{if(mode==='video')missing(vidN);});
+  proj={
+    get playing(){return mode==='video'?vidN:0;},
+    play(n){
+      if(mode==='video'&&vidN===n){toSlides();return;}
+      mode='video';vidN=n;modeT=0;syncAudio(); // диск ойнағанда әуен мен озвучка толық кідіреді
+      loadAsset('videos/v'+n+'.mp4').then(u=>{if(vidN!==n||mode!=='video')return; // blob-URL керек — file:// сілтемесін canvas-қа сызса, "tainted canvas" қатесі шығады
+        video.src=u;video.currentTime=0;video.muted=false;
+        const p=video.play();if(p&&p.catch)p.catch(()=>{if(vidN===n&&mode==='video'&&video.error)missing(n);else if(vidN===n){video.muted=true;video.play().catch(()=>missing(n));}});
+      }).catch(()=>missing(n));
+    }
+  };
+  // жазулар бір рет салынып, GPU-ға алдын ала жүктеледі
+  const capTex=(a,b,al)=>{const q=canvasTex(512,128,(c,w,h)=>{c.clearRect(0,0,w,h);c.textAlign=al;const x=al==='center'?w/2:8;c.fillStyle='#c9a24a';c.font='500 17px Rubik, sans-serif';c.fillText(a,x,34);c.fillStyle='#f3e6c8';c.font='italic 44px "Cormorant Garamond", Georgia, serif';c.fillText(b,x,86);},1,1);q.generateMipmaps=false;q.minFilter=THREE.LinearFilter;q.wrapS=q.wrapT=THREE.ClampToEdgeWrapping;renderer.initTexture(q);return q;};
+  const d2=n=>String(n).padStart(2,'0');
+  const capS=PH.map((p,i)=>capTex(d2(i+1)+' / '+PH.length,p.t,'left')),capD=VT.map((v,i)=>capTex('ДИСК '+d2(i+1),v,'left')),capL=VT.map((v,i)=>capTex('ДИСК '+d2(i+1),'загрузка…','center')),capM=VT.map((v,i)=>capTex('ДИСК '+d2(i+1),'видео ещё не добавлено','center'));
+  const vtex=new THREE.Texture(video);vtex.generateMipmaps=false;vtex.minFilter=vtex.magFilter=THREE.LinearFilter;vtex.wrapS=vtex.wrapT=THREE.ClampToEdgeWrapping;let vLast=-1,vNew=false,vSig=0;
+  if(video.requestVideoFrameCallback){const cb=()=>{vNew=true;vSig=performance.now();video.requestVideoFrameCallback(cb);};video.requestVideoFrameCallback(cb);} // браузер жаңа видео кадры дайын болған сәтті өзі хабарлайды
+  const sm=new THREE.ShaderMaterial({vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',depthTest:false,depthWrite:false,toneMapped:false,
+    uniforms:{A:{value:mapPH},B:{value:mapPH},C:{value:capS[0]},fa:{value:new THREE.Vector4(1,1,0,0)},fb:{value:new THREE.Vector4(1,1,0,0)},mixk:{value:0},ca:{value:0},cr:{value:new THREE.Vector4()},tm:{value:0},vg:{value:1},pk:{value:0}},
+    fragmentShader:`uniform sampler2D A,B,C;uniform vec4 fa,fb,cr;uniform float mixk,ca,tm,vg,pk;varying vec2 vUv;
+      float mk(vec4 f){vec2 q=(vUv-.5)*f.xy+.5+f.zw;vec2 w=fwidth(q)*1.2;vec2 s=smoothstep(vec2(0.),w,q)*smoothstep(vec2(0.),w,1.-q);return s.x*s.y;}
+      vec3 im(sampler2D t,vec4 f){vec2 q=(vUv-.5)*f.xy+.5+f.zw;vec2 s=step(vec2(0.),q)*step(q,vec2(1.));return texture2D(t,q).rgb*s.x*s.y;}
+      // «жиналған» тік видео: 504x900 кадр 4 жолаққа бөлініп қатар қойылған (2016x240, жолақтар 220 px сайын) — осында қайта құрастырылады
+      vec3 pv(vec4 f){vec2 q=(vUv-.5)*f.xy+.5;vec2 s=step(vec2(0.),q)*step(q,vec2(1.));float y=(1.-q.y)*900.,r=clamp(floor((y-10.)/220.),0.,3.);
+        return texture2D(B,vec2((clamp(q.x,.003,.997)+r)*.25,1.-clamp(y-220.*r,.5,239.5)/240.)).rgb*s.x*s.y;}
+      float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+      void main(){vec3 c=mixk<=0.?im(A,fa):mixk>=1.?(pk>0.?pv(fb):im(B,fb)):mix(im(A,fa),im(B,fb),mixk);
+        vec2 p=vUv-.5;c*=(.93+.03*h(vec2(tm,1.)))*(1.-vg*.55*smoothstep(.25,.72,length(p)));
+        c+=(h(floor(vUv*vec2(480.,270.))+fract(tm)*91.)-.5)*.035;
+        vec2 q=(vUv-cr.xy)/cr.zw;if(ca>0.&&q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.){vec4 k=texture2D(C,q);c=mix(c,k.rgb/max(k.a,.001),k.a*ca);}
+        float al=vg>0.?mk(vec4(1.,1.,0.,0.)):mk(fb);if(ca>0.&&q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.)al=max(al,texture2D(C,q).a*ca);gl_FragColor=vec4(max(c,0.),al);}`});
+  const U=sm.uniforms,AR=SW/SH;
+  const cover=(u,i,k,dir)=>{const a=PH[i].a,z=1.06+.1*k;u.set(a>AR?AR/a/z:1/z,a>AR?1/z:a/AR/z,-dir*(k-.5)*.03,(a>AR?0:.5-PH[i].f)-(k-.5)*.03);}; // Кен Бёрнс баяу жылжуы
+  const setCap=(tx,al,x,y,w,h)=>{U.C.value=tx;U.ca.value=al;U.cr.value.set(x,y,w,h);};
+  const fwd=new THREE.Vector3();let projAcc=1;
+  projUpdate=(t,dt)=>{
+    modeT+=dt||0;projAcc+=dt||0;
+    if(mode==='missing'&&modeT>4)toSlides();
+    const vOn=mode==='video'&&video.readyState>=2&&video.videoWidth;
+    if(vOn){ // әр видео кадры дәл бір рет, дайын болған сәтте жүктеледі (тұрақты таймер 24 к/с видеоны 33/50 мс-қа бөліп, жұлқытатын)
+      if(!vNew&&!(performance.now()-vSig>120&&Math.abs(video.currentTime-vLast)>=.04))return;
+    }else if(projAcc<1/24)return;
+    camera.getWorldDirection(fwd);if(running&&fwd.z<-.55)return; // экранға арқасын беріп тұрса, салынбайды
+    projAcc=0;vNew=false;U.tm.value=t%97;
+    if(vOn){
+      vLast=video.currentTime;vtex.needsUpdate=true;if(DBG)(window.__vf=window.__vf||[]).push(performance.now());
+      const pkd=video.videoWidth/video.videoHeight>4,a=pkd?9/16:video.videoWidth/video.videoHeight;U.pk.value=pkd?1:0;U.vg.value=0;U.B.value=vtex;U.mixk.value=1;U.fb.value.set(a>AR?1:AR/a,a>AR?a/AR:1,0,0);setCap(capD[vidN-1],Math.max(0,Math.min(1,3-modeT)),.02,.74,.29,.112);
+    }else if(mode!=='slides'){U.pk.value=0;U.vg.value=0;U.mixk.value=1;U.B.value=mapPH;U.fb.value.set(1,1,9,9);setCap((mode==='missing'?capM:capL)[vidN-1],1,.2,.36,.6,.27);}
+    else{
+      const n=PH.length,i=Math.floor(t/DUR)%n,lt=t%DUR,k=lt/DUR,prev=(i+n-1)%n;
+      U.pk.value=0;U.vg.value=1;U.A.value=photoTex[prev]||mapPH;U.B.value=photoTex[i]||mapPH;cover(U.fa.value,prev,1+k,prev%2?1:-1);cover(U.fb.value,i,k,i%2?1:-1);
+      U.mixk.value=Math.min(1,lt/FADE);setCap(capS[i],Math.max(0,Math.min(1,lt/1.2,(DUR-lt)/.8))*.9,.04,.04,.5,.22);
+    }
+    gfx.pass(sm,srt);
+  };
+  // 2) перде бүрмесіне жабысқан экран беті
+  const sg=new THREE.PlaneGeometry(SW,SH),sp=sg.attributes.position;
+  for(let i=0;i<sp.count;i++){
+    const lx=sp.getX(i),ly=sp.getY(i),x=cx-lx,y=SY+ly,u=x-xa,v=y/Hc;   // перде координатасы
+    sp.setXYZ(i,x,y,z0-foldZ(W-u,v)-0.012);
+  }
+  sg.computeVertexNormals();
+  const scrM=new THREE.MeshBasicMaterial({map:tex,color:new THREE.Color(1.3,1.28,1.24),transparent:true,opacity:.97,depthWrite:false,side:THREE.DoubleSide,fog:false,toneMapped:false});
+  const scr=new THREE.Mesh(sg,scrM);scene.add(scr);
+  // 3) жарық сәулесі — нақты көлемді: gfx.js соңғы өтуінде raymarching арқылы есептеледі, слайдтың өз түсін алады
+  const z1=z0-0.02;projBeam={apex:new THREE.Vector3(PX,PY,PZ+.32),z1,cx,cy:SY,w:SW,h:SH,tex};
+  // 4) пердені жарықтандыратын прожектор
+  const pl=new THREE.SpotLight(0xffe0c4,.8,9,Math.atan((SW/2)/(z0-PZ))*1.05,.35,1);
+  pl.position.set(PX,PY,PZ+0.3);pl.target.position.set(cx,SY,z0);scene.add(pl,pl.target);
+  // 5) винтаж кинопроектор моделі
+  const metal=M({color:0x111113,metalness:.55,roughness:.28});
+  const lacq=M({color:0x0d0d0f,metalness:.3,roughness:.18});
+  const rubber=M({color:0x080808,roughness:.9});
+  const filmM=M({color:0x1a120c,roughness:.6});
+  const pg=new THREE.Group();pg.position.set(PX,0,PZ);scene.add(pg);
+  const add=(geo,mat,x,y,z,par)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);(par||pg).add(m);return m;};
+  const up=new THREE.Vector3(0,1,0);
+  function rod(a,b,r,mat,par){const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),d=B.clone().sub(A);
+    const m=add(new THREE.CylinderGeometry(r,r,d.length(),12),mat,0,0,0,par);m.position.copy(A).add(B).multiplyScalar(.5);m.quaternion.setFromUnitVectors(up,d.normalize());return m;}
+  // штатив
+  const collarY=.56,colTop=1.13;
+  rod([0,collarY,0],[0,colTop,0],.026,gold);
+  add(new THREE.CylinderGeometry(.05,.05,.07,24),gold,0,collarY,0);
+  add(new THREE.CylinderGeometry(.04,.04,.05,24),gold,0,.86,0);
+  add(new THREE.SphereGeometry(.012,10,8),gold,.045,.86,0);
+  for(let i=0;i<3;i++){
+    const a=i/3*Math.PI*2+Math.PI/6,fx=Math.cos(a)*.42,fz=Math.sin(a)*.42,tx=Math.cos(a)*.04,tz=Math.sin(a)*.04;
+    rod([tx,collarY,tz],[fx,.03,fz],.016,gold);
+    add(new THREE.SphereGeometry(.03,14,10),rubber,fx,.03,fz).scale.set(1,.6,1);
+    const mx=fx*.55,mz=fz*.55,my=collarY-(collarY-.03)*.55;
+    rod([0,.34,0],[mx,my,mz],.008,gold);
+  }
+  add(new THREE.CylinderGeometry(.02,.02,.04,16),gold,0,.34,0);
+  // басқыш тақта және бұрылмалы буын
+  add(new THREE.CylinderGeometry(.13,.13,.025,32),metal,0,colTop+.015,0);
+  add(new THREE.TorusGeometry(.13,.007,8,40),gold,0,colTop+.028,0).rotation.x=Math.PI/2;
+  add(new THREE.SphereGeometry(.035,16,12),gold,.15,colTop+.015,0);
+  const bodyY=1.39;
+  // бұрылмалы басы (корпусты тақтаға бекітеді)
+  add(new THREE.BoxGeometry(.12,.09,.18),metal,0,colTop+.07,0);
+  add(new THREE.CylinderGeometry(.03,.03,.16,16),gold,0,colTop+.1,0).rotation.z=Math.PI/2;
+  add(new THREE.CylinderGeometry(.018,.018,.08,12),gold,.1,colTop+.1,0).rotation.z=Math.PI/2;
+  add(new THREE.SphereGeometry(.028,12,10),gold,.14,colTop+.1,0);
+  // корпус: дөңгелек бұрышты пішін
+  const sh=new THREE.Shape(),bw=.25,bh=.13,rr=.05;
+  sh.moveTo(-bw+rr,-bh);sh.lineTo(bw-rr,-bh);sh.quadraticCurveTo(bw,-bh,bw,-bh+rr);sh.lineTo(bw,bh-rr);sh.quadraticCurveTo(bw,bh,bw-rr,bh);
+  sh.lineTo(-bw+rr,bh);sh.quadraticCurveTo(-bw,bh,-bw,bh-rr);sh.lineTo(-bw,-bh+rr);sh.quadraticCurveTo(-bw,-bh,-bw+rr,-bh);
+  const bg2=new THREE.ExtrudeGeometry(sh,{depth:.24,bevelEnabled:true,bevelThickness:.012,bevelSize:.012,bevelSegments:3,curveSegments:10});
+  bg2.center();bg2.rotateY(Math.PI/2);
+  add(bg2,lacq,0,bodyY,-.02);
+  // алтын жиектер
+  [-.137,.137].forEach(x=>{
+    const ring=new THREE.Shape();ring.moveTo(-bw+rr,-bh);ring.lineTo(bw-rr,-bh);ring.quadraticCurveTo(bw,-bh,bw,-bh+rr);ring.lineTo(bw,bh-rr);ring.quadraticCurveTo(bw,bh,bw-rr,bh);ring.lineTo(-bw+rr,bh);ring.quadraticCurveTo(-bw,bh,-bw,bh-rr);ring.lineTo(-bw,-bh+rr);ring.quadraticCurveTo(-bw,-bh,-bw+rr,-bh);
+    const pts=ring.getPoints(12).map(p=>new THREE.Vector3(x,bodyY+p.y,-.02-p.x));
+    add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts,true),80,.006,6,true),gold,0,0,0);
+  });
+  // бүйір панелі: шкала, тұтқалар, тақтайша
+  add(new THREE.CylinderGeometry(.055,.055,.012,32),gold,.142,bodyY+.03,.06).rotation.z=Math.PI/2;
+  add(new THREE.CylinderGeometry(.045,.045,.014,32),M({color:0xf1e6cc,roughness:.4}),.144,bodyY+.03,.06).rotation.z=Math.PI/2;
+  const needle=add(new THREE.BoxGeometry(.004,.004,.04),metal,.152,bodyY+.03,.07);needle.rotation.x=.6;
+  [[-.08,-.05],[-.15,-.05]].forEach(([z,y])=>{add(new THREE.CylinderGeometry(.022,.026,.03,20),gold,.15,bodyY+y,z).rotation.z=Math.PI/2;});
+  const plate=canvasTex(256,64,(c,w,h)=>{c.fillStyle='#c9a24a';c.fillRect(0,0,w,h);c.fillStyle='#1a1206';c.font='600 30px "Cormorant Garamond", Georgia, serif';c.textAlign='center';c.fillText('КИНО · 35',w/2,42);},1,1);
+  const pm=add(new THREE.PlaneGeometry(.16,.04),new THREE.MeshStandardMaterial({map:plate,metalness:.4,roughness:.35}),.1395,bodyY-.075,.03);pm.rotation.y=Math.PI/2;
+  for(let i=0;i<6;i++)add(new THREE.BoxGeometry(.006,.012,.09),gold,-.139,bodyY-.06+i*.025,-.05);
+  // артқы шам корпусы, желдеткіш, мұржа
+  const lh=add(new THREE.CylinderGeometry(.1,.1,.2,32),lacq,0,bodyY,-.38);lh.rotation.x=Math.PI/2;
+  for(let i=0;i<5;i++){const r=add(new THREE.TorusGeometry(.102,.006,8,40),gold,0,bodyY,-.31-i*.035);}
+  add(new THREE.CylinderGeometry(.1,.1,.01,32),gold,0,bodyY,-.485).rotation.x=Math.PI/2;
+  add(new THREE.CylinderGeometry(.03,.035,.12,16),lacq,0,bodyY+.15,-.38);
+  add(new THREE.CylinderGeometry(.05,.05,.015,16),gold,0,bodyY+.215,-.38);
+  // объектив: фокус сақиналары, бленда, шыны
+  const lensZ=.23;
+  const barrel=add(new THREE.CylinderGeometry(.06,.07,.24,32),metal,0,PY,lensZ+.12);barrel.rotation.x=Math.PI/2;
+  for(let i=0;i<4;i++)add(new THREE.TorusGeometry(.066-i*.002,.006,8,36),gold,0,PY,lensZ+.04+i*.05);
+  const hood=add(new THREE.CylinderGeometry(.085,.064,.06,32,1,true),gold,0,PY,lensZ+.27);hood.rotation.x=Math.PI/2;hood.material=gold;
+  add(new THREE.CircleGeometry(.06,32),new THREE.MeshBasicMaterial({color:0xd8cdb8}),0,PY,lensZ+.245);
+  add(new THREE.TorusGeometry(.04,.004,6,24),new THREE.MeshBasicMaterial({color:0xfff2d6}),0,PY,lensZ+.247);
+  // бобиналар: тіреу, фланецтер, оралған таспа, шабақтар
+  const reels=[];
+  [[1.86,.16,.23],[1.84,-.3,.21]].forEach(([y,z,R],i)=>{
+    rod([0,bodyY+.12,z*.55],[0,y,z],.012,gold);
+    add(new THREE.SphereGeometry(.02,12,10),gold,0,bodyY+.125,z*.55);
+    const r=new THREE.Group();r.position.set(0,y,z);r.userData.dyn=1;pg.add(r);
+    const ax=(geo,mat)=>{const m=new THREE.Mesh(geo,mat);m.rotation.z=Math.PI/2;r.add(m);return m;};
+    ax(new THREE.CylinderGeometry(R*.62,R*.62,.03,40),filmM);
+    ax(new THREE.CylinderGeometry(.03,.03,.07,20),gold);
+    [-.022,.022].forEach(x=>{
+      const f=ax(new THREE.CylinderGeometry(R,R,.006,48),metal);f.position.x=x;
+      const rim=new THREE.Mesh(new THREE.TorusGeometry(R,.007,8,48),gold);rim.rotation.y=Math.PI/2;rim.position.x=x;r.add(rim);
+      for(let k=0;k<6;k++){const sp=new THREE.Mesh(new THREE.BoxGeometry(.008,R*1.9,.022),gold);sp.position.x=x+(x>0?.004:-.004);sp.rotation.x=k/6*Math.PI;r.add(sp);}
+    });
+    gfx.mergeLocal(r);reels.push(r);
+  });
+  // киноталспа жолы
+  const filmPath=(pts)=>add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(...p))),40,.005,6,false),filmM,0,0,0);
+  filmPath([[0,1.86-.14,.19],[0,1.64,.22],[0,bodyY+.14,.17]]);
+  filmPath([[0,bodyY+.14,-.2],[0,1.64,-.25],[0,1.84-.13,-.28]]);
+  // қуат сымы
+  add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[0,bodyY-.05,-.47],[0,1.1,-.56],[.12,.5,-.5],[.45,.02,-.4],[1.4,.01,-.3]].map(p=>new THREE.Vector3(...p))),60,.009,6,false),rubber,0,0,0);
+  solids.push({minX:PX-.35,maxX:PX+.35,minZ:PZ-.4,maxZ:PZ+.5});
+  const _u=projUpdate;
+  projUpdate=(t,dt)=>{_u(t,dt);reels.forEach((r,i)=>r.rotation.x-=dt*(i?2.2:1.6));pl.intensity=.7+.08*Math.sin(t*31)*Math.sin(t*7.3);};
+}
+
+// ---------- витрина-стеллаж (прожектордың артында) және 2 диск ----------
+const discMeshes=[],discs=[];
+const capsuleMeshes=[];
+function buildShowcase(cx,cz){
+  const W=1.7,D=.62,legH=.8,slabY=.84,y0=slabY+.03,y1=1.22,r=.26;
+  const gr=new THREE.Group();gr.position.set(cx,0,cz);gr.rotation.y=Math.PI;scene.add(gr); // дискілер артта тұрған ойыншыға қарайды
+  const add=(geo,mat,x,y,z)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);gr.add(m);return m;};
+  const up=new THREE.Vector3(0,1,0);
+  const rod=(a,b,rad,mat)=>{const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),d=B.clone().sub(A);const m=add(new THREE.CylinderGeometry(rad,rad*.7,d.length(),8),mat,0,0,0);m.position.copy(A).add(B).multiplyScalar(.5);m.quaternion.setFromUnitVectors(up,d.normalize());return m;};
+  const bronze=M({color:0x9a7330,metalness:.75,roughness:.3,emissive:0x2a1800,emissiveIntensity:.25});
+  // жіңішке, сәл ашылған аяқтар
+  for(const sx of [-1,1])for(const sz of [-1,1]){
+    rod([sx*(W/2-.08),legH,sz*(D/2-.07)],[sx*(W/2-.02),0,sz*(D/2-.03)],.018,bronze);
+    rod([sx*(W/2-.08),legH-.06,sz*(D/2-.07)],[sx*(W/2-.2),legH,sz*(D/2-.07)],.008,bronze);
+  }
+  // астыңғы рама және тақта
+  add(new THREE.BoxGeometry(W-.12,.05,.03),bronze,0,legH-.02,D/2-.06);add(new THREE.BoxGeometry(W-.12,.05,.03),bronze,0,legH-.02,-D/2+.06);
+  add(new THREE.BoxGeometry(.03,.05,D-.12),bronze,-W/2+.06,legH-.02,0);add(new THREE.BoxGeometry(.03,.05,D-.12),bronze,W/2-.06,legH-.02,0);
+  add(new THREE.BoxGeometry(W,.05,D),M({color:0xf1ead9,roughness:.5}),0,slabY,0);
+  add(new THREE.BoxGeometry(W+.01,.012,D+.01),bronze,0,slabY+.026,0);
+  add(new THREE.BoxGeometry(W+.01,.012,D+.01),bronze,0,slabY-.026,0);
+  // ішкі науалар (беж барқыт)
+  const tray=M({color:0xe6d6b4,roughness:.95,emissive:0x2a2012,emissiveIntensity:.4});
+  add(new THREE.BoxGeometry(1.58,.035,.44),bronze,0,y0+.015,0);add(new THREE.BoxGeometry(1.54,.04,.4),tray,0,y0+.02,0);
+  // шыны қақпақ: бүйірлері доғаланған
+  const pts=[[-W/2,y0],[-W/2,y1-r]];
+  for(let i=0;i<=12;i++){const a=Math.PI-i/12*Math.PI/2;pts.push([-W/2+r+r*Math.cos(a),y1-r+r*Math.sin(a)]);}
+  for(let i=0;i<=12;i++){const a=Math.PI/2-i/12*Math.PI/2;pts.push([W/2-r+r*Math.cos(a),y1-r+r*Math.sin(a)]);}
+  pts.push([W/2,y0]);
+  const glass=new THREE.MeshStandardMaterial({color:0xe8f2ff,transparent:true,opacity:.13,roughness:.04,metalness:.3,depthWrite:false,side:THREE.DoubleSide});
+  const pos=[],idx=[];
+  pts.forEach(([x,y])=>{pos.push(x,y,-D/2,x,y,D/2);});
+  for(let i=0;i<pts.length-1;i++){const a=i*2;idx.push(a,a+1,a+2,a+1,a+3,a+2);}
+  const rg=new THREE.BufferGeometry();rg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));rg.setIndex(idx);rg.computeVertexNormals();
+  const ribbon=new THREE.Mesh(rg,glass);gr.add(ribbon);
+  const shp=new THREE.Shape();shp.moveTo(...pts[0]);pts.slice(1).forEach(p=>shp.lineTo(...p));shp.closePath();
+  [-D/2,D/2].forEach(z=>{add(new THREE.ShapeGeometry(shp),glass,0,0,z);
+    add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(([x,y])=>new THREE.Vector3(x,y,z)),false,'catmullrom',0),120,.009,6,false),bronze,0,0,0);
+  });
+  // ішкі жылы LED жолақ
+  add(new THREE.BoxGeometry(W-r*2,.006,.02),new THREE.MeshBasicMaterial({color:0x8a6a40}),0,y1-.012,-D/2+.03);
+  // дискілер
+  const arcText=(c,txt,r,start,dir,font,col)=>{c.save();c.font=font;c.fillStyle=col;c.textAlign='center';c.textBaseline='middle';
+    const chars=[...txt],ws=chars.map(ch=>c.measureText(ch).width),tot=ws.reduce((a,b)=>a+b,0)/r;let a=start-dir*tot/2;
+    chars.forEach((ch,i)=>{const w=ws[i]/r;a+=dir*w/2;c.save();c.translate(256+Math.cos(a)*r,256+Math.sin(a)*r);c.rotate(a+dir*Math.PI/2);c.fillText(ch,0,0);c.restore();a+=dir*w/2;});c.restore();};
+  const discTex=(n)=>canvasTex(1024,1024,(c0,W0,H0)=>{
+    const c=c0;c.scale(2,2); // 512 координатада саламыз
+    c.fillStyle='#070707';c.beginPath();c.arc(256,256,256,0,7);c.fill();
+    // ойықтар (groove)
+    for(let r=250;r>92;r-=1.3){c.strokeStyle=`rgba(${Math.random()<.5?40:0},${Math.random()<.5?40:0},${Math.random()<.5?40:0},${.25+Math.random()*.35})`;c.lineWidth=.7;c.beginPath();c.arc(256,256,r,0,7);c.stroke();}
+    [246,180,128].forEach(r=>{c.strokeStyle='rgba(0,0,0,.9)';c.lineWidth=3;c.beginPath();c.arc(256,256,r,0,7);c.stroke();});
+    // жылтыр шағылыс
+    [[-.9,.45],[2.25,.35]].forEach(([a0,al])=>{for(let k=0;k<26;k++){c.fillStyle=`rgba(255,255,255,${al*.06*(1-Math.abs(k-13)/13)})`;c.beginPath();c.moveTo(256,256);c.arc(256,256,252,a0+k*.02,a0+k*.02+.02);c.closePath();c.fill();}});
+    c.fillStyle='#070707';c.beginPath();c.arc(256,256,92,0,7);c.fill();
+    // қызыл жапсырма
+    const lg=c.createRadialGradient(240,230,10,256,256,88);lg.addColorStop(0,'#c8202a');lg.addColorStop(1,'#9c1219');c.fillStyle=lg;c.beginPath();c.arc(256,256,86,0,7);c.fill();
+    c.strokeStyle='rgba(30,0,0,.75)';c.lineWidth=1.2;[80,77,46].forEach(r=>{c.beginPath();c.arc(256,256,r,0,7);c.stroke();});
+    arcText(c,'ДИСК '+String(n).padStart(2,'0')+' · AMORE MUSEUM',64,-Math.PI/2,1,'500 11px Rubik, sans-serif','#1d0303');
+    arcText(c,VT[n-1].toUpperCase(),64,Math.PI/2,-1,'500 11px Rubik, sans-serif','#1d0303');
+    c.fillStyle='#1d0303';c.textAlign='center';c.font='600 30px "Cormorant Garamond", Georgia, serif';c.fillText(String(n),256,240);
+    c.font='500 7px Rubik, sans-serif';c.fillText('33⅓',256,290);
+    c.fillStyle='#f2efe8';c.beginPath();c.arc(256,256,5,0,7);c.fill();
+  },1,1);
+  const DR=.13;
+  [-.3,.3].forEach((x,i)=>{
+    const n=i+1,tx=discTex(n),front=new THREE.MeshStandardMaterial({map:tx,metalness:.25,roughness:.32,emissive:0xffffff,emissiveIntensity:0});
+    const back=new THREE.MeshStandardMaterial({map:tx,metalness:.25,roughness:.32});
+    const holder=new THREE.Group();holder.position.set(x,y0+.04+DR,.04);holder.rotation.x=-.22;gr.add(holder);
+    const disc=new THREE.Mesh(new THREE.CylinderGeometry(DR,DR,.005,72),[M({color:0x050505,roughness:.4}),front,back]);
+    disc.rotation.x=Math.PI/2;holder.add(disc);
+    // алтын мольберт
+    const e1=new THREE.Mesh(new THREE.BoxGeometry(.012,DR*2.2,.012),bronze);e1.position.set(0,-.01,-.03);holder.add(e1);
+    const e2=new THREE.Mesh(new THREE.BoxGeometry(DR*1.3,.012,.03),bronze);e2.position.set(0,-DR-.005,.0);holder.add(e2);
+    const rec={kind:'disc',n,mat:front,k:0,disc};disc.userData.rec=rec;discMeshes.push(disc);discs.push(rec);
+  });
+  solids.push({minX:cx-W/2-.06,maxX:cx+W/2+.06,minZ:cz-D/2-.06,maxZ:cz+D/2+.06});
+}
+
+// ---------- витринаның екі жағындағы бағаналы стеллаждар (W480 × H1750) ----------
+const anim=[],cardMeshes=[],cardRecs=[];
+function buildPedestal(x,z,ry,kind,s=1,spin=true){
+  const gr=new THREE.Group();gr.position.set(x,0,z);gr.rotation.y=ry;gr.scale.setScalar(s);scene.add(gr);
+  const add=(geo,mat,px,py,pz)=>{const m=new THREE.Mesh(geo,mat);m.position.set(px,py,pz);gr.add(m);return m;};
+  const bronze=M({color:0x9a7330,metalness:.75,roughness:.3,emissive:0x2a1800,emissiveIntensity:.25});
+  const cream=M({color:0xffffff,map:TX.marble.map,roughnessMap:TX.marble.roughnessMap,roughness:1});
+  const marbleTop=cream;
+  // алтын табан
+  add(new THREE.CylinderGeometry(.24,.24,.03,48),bronze,0,.015,0);
+  // мүсінделген ақ бағана: құм сағат пішіні, 4 қыр
+  const prof=[[.2,.03],[.195,.12],[.17,.35],[.13,.6],[.095,.82],[.075,.98],[.08,1.06],[.11,1.12],[.17,1.165],[.215,1.185],[.0,1.19]].map(([r,y])=>new THREE.Vector2(r,y));
+  const lg=new THREE.LatheGeometry(prof,96),p=lg.attributes.position;
+  for(let i=0;i<p.count;i++){const vx=p.getX(i),vz=p.getZ(i),a=Math.atan2(vz,vx),k=1+.16*Math.pow(Math.abs(Math.cos(2*a)),3)-.06;p.setX(i,vx*k);p.setZ(i,vz*k);}
+  lg.computeVertexNormals();
+  add(lg,cream,0,0,0);
+  // жоғарғы алтын тақта және ақ мәрмәр подиум
+  add(new THREE.CylinderGeometry(.24,.235,.045,48),bronze,0,1.21,0);
+  add(new THREE.CylinderGeometry(.19,.19,.05,48),marbleTop,0,1.255,0);
+  add(new THREE.TorusGeometry(.19,.004,6,48),bronze,0,1.28,0).rotation.x=Math.PI/2;
+  {
+  // шыны цилиндр + алтын рама
+  const y0=1.235,y1=1.75,R=.22;
+  add(new THREE.CylinderGeometry(R,R,y1-y0,48,1,true),new THREE.MeshStandardMaterial({color:0xe8f2ff,transparent:true,opacity:.12,roughness:.04,metalness:.3,depthWrite:false,side:THREE.DoubleSide}),0,(y0+y1)/2,0);
+  add(new THREE.CylinderGeometry(R+.01,R+.01,.035,48),bronze,0,y1,0);
+  add(new THREE.TorusGeometry(R+.008,.006,6,48),bronze,0,y0+.01,0).rotation.x=Math.PI/2;
+  [-1,1].forEach(sx=>add(new THREE.BoxGeometry(.018,y1-y0,.03),bronze,sx*(R+.012),(y0+y1)/2,0));
+  // төбедегі LED нүктелер
+  for(let i=0;i<10;i++){const a=i/10*Math.PI*2;add(new THREE.CircleGeometry(.008,10),new THREE.MeshBasicMaterial({color:0xffe6bd}),Math.cos(a)*.14,y1-.019,Math.sin(a)*.14).rotation.x=Math.PI/2;}
+  add(new THREE.CircleGeometry(.01,10),new THREE.MeshBasicMaterial({color:0xffe6bd}),0,y1-.019,0).rotation.x=Math.PI/2;
+  }
+  if(kind==='envelope'){
+    // ауада қалқып айналатын конверт
+    const env=new THREE.Group();env.userData.dyn=1;gr.add(env);
+    const paper=M({color:0xf3e6cc,roughness:.8,emissive:0x3a2f1e,emissiveIntensity:.35,side:THREE.DoubleSide});
+    const paper2=M({color:0xe6d4b2,roughness:.8,emissive:0x2e2416,emissiveIntensity:.35,side:THREE.DoubleSide});
+    const EW=.22,EH=.15;
+    env.add(new THREE.Mesh(new THREE.BoxGeometry(EW,EH,.006),paper));
+    const tri=(pts,mat,z)=>{const sh=new THREE.Shape();sh.moveTo(...pts[0]);pts.slice(1).forEach(p=>sh.lineTo(...p));sh.closePath();const m=new THREE.Mesh(new THREE.ShapeGeometry(sh),mat);m.position.z=z;env.add(m);return m;};
+    tri([[-EW/2,EH/2],[EW/2,EH/2],[0,-.01]],paper2,.0045);            // жоғарғы қақпақ
+    tri([[-EW/2,-EH/2],[EW/2,-EH/2],[0,.02]],paper2,.0035);           // төменгі бүктеме
+    const line=new THREE.MeshBasicMaterial({color:0xb89a6a});
+    [[-EW/2,EH/2,0,-.01],[EW/2,EH/2,0,-.01]].forEach(([x1,y1,x2,y2])=>{const L=Math.hypot(x2-x1,y2-y1),m=new THREE.Mesh(new THREE.BoxGeometry(L,.0015,.001),line);m.position.set((x1+x2)/2,(y1+y2)/2,.0052);m.rotation.z=Math.atan2(y2-y1,x2-x1);env.add(m);});
+    const seal=new THREE.Mesh(new THREE.CylinderGeometry(.024,.026,.008,28),M({color:0x8e0a14,roughness:.4,emissive:0x2a0004,emissiveIntensity:.5}));seal.rotation.x=Math.PI/2;seal.position.set(0,-.005,.008);env.add(seal);
+    const hs=new THREE.Shape();hs.moveTo(0,-.012);hs.bezierCurveTo(-.02,.002,-.012,.016,0,.006);hs.bezierCurveTo(.012,.016,.02,.002,0,-.012);
+    const hm=new THREE.Mesh(new THREE.ShapeGeometry(hs),M({color:0xb3121f,roughness:.3,emissive:0x3a0006,emissiveIntensity:.6}));hm.position.set(0,-.005,.0125);env.add(hm);
+    const lrec={kind:'letter',mat:paper,k:0};env.children.forEach(m=>{if(m.isMesh){m.userData.rec=lrec;cardMeshes.push(m);}});cardRecs.push(lrec);
+    anim.push((t,dt)=>{env.position.y=1.52+Math.sin(t*1.4)*.035;env.rotation.y+=dt*.7;env.rotation.z=Math.sin(t*.9)*.08;});
+  }else if(kind==='card'){
+    // «вопросы» карточкасы
+    const cv=document.createElement('canvas');cv.width=456;cv.height=575;const c=cv.getContext('2d');
+    c.fillStyle='#b30000';c.fillRect(0,0,456,575);
+    const tx=new THREE.CanvasTexture(cv);tx.encoding=THREE.sRGBEncoding;tx.anisotropy=renderer.capabilities.getMaxAnisotropy();
+    const im=new Image();im.onload=()=>{c.clearRect(0,0,456,575);c.drawImage(im,0,0,456,575);
+      c.fillStyle='#ffe8e8';c.textAlign='center';c.font='700 58px "Cormorant Garamond", Georgia, serif';c.fillText('вопросы',228,330);
+      tx.needsUpdate=true;};loadAsset('assets/card.png').then(u=>im.src=u);
+    const CW=.25,CH=CW*575/456;
+    const holder=new THREE.Group();holder.userData.dyn=1;holder.position.set(0,1.52,0);gr.add(holder);
+    const red=M({color:0x9e0000,roughness:.6});
+    const card=new THREE.Mesh(new THREE.BoxGeometry(CW,CH,.004),[red,red,red,red,new THREE.MeshStandardMaterial({map:tx,transparent:true,roughness:.55,emissive:0xffffff,emissiveMap:tx,emissiveIntensity:.12}),null]);
+    card.material[5]=card.material[4];
+    holder.add(card);
+    anim.push((t,dt)=>{holder.position.y=1.52+Math.sin(t*1.3+1.7)*.035;holder.rotation.y+=dt*.6;holder.rotation.z=Math.sin(t*.8+1)*.06;});
+    const rec={kind:'card',mat:card.material[4],k:0};card.userData.rec=rec;cardMeshes.push(card);cardRecs.push(rec);
+  }
+  solids.push({minX:x-.27*s,maxX:x+.27*s,minZ:z-.27*s,maxZ:z+.27*s});
+}
+
+// ---------- экран қабырғасы: еденнен төбеге дейін тұтас барқыт (перде алынды) ----------
+{
+  const xa=X0,W=-X0,Hc=HW,z0=Z1-.004,foldZ=()=>0;
+  const mat=recv(M({color:0x460206,map:TX.fabric.map,normalMap:TX.fabric.normalMap,normalScale:ns(1.1),roughness:.95}),'velvet');
+  shell(rect([X0,0,Z1],[-X0,0,0],[0,HW,0],[0,0,-1],.4),mat,'curtain');wall(X0,0,Z1,Z1+1);
+  await yieldFrame('бархатная стена');
+  buildProjector(xa,W,Hc,z0,foldZ);
+  await yieldFrame('кинопроектор');
+  buildShowcase((xa+xa+W)/2,-0.62);
+  await yieldFrame('витрина');
+  buildPedestal((xa+xa+W)/2-1.3,-3.2,Math.PI/2,'envelope',1.1); buildPedestal((xa+xa+W)/2+1.3,-3.2,-Math.PI/2,'card',1.1);
+  await yieldFrame('подиумы');
+}
+
+// ---------- арка ойығы: ашық қазына сандығы + үстінде қалқыған капсула (болашаққа хат) ----------
+try{
+  const CX=1.55; // ойықтың ортасы
+  const ch=createChest(THREE,{anisotropy:renderer.capabilities.getMaxAnisotropy(),scale:0.54}); // 0.45 -> 0.54: 20%-ға үлкейтілді
+  ch.group.rotation.y=-Math.PI/2;ch.group.traverse(o=>{if(o.isPointLight&&o.intensity<.5)o.visible=false;}); // екінші, әлсіз шам артық
+  // құлып/алды ойық аузына (бөлмеге) қарайды, қақпақ ойықтың тереңіне қарай ашылады
+  ch.group.position.set(CX,0,0);
+  ch.group.updateMatrixWorld(true);
+  scene.add(ch.group);
+  anim.push((t,dt)=>{ch.update(t,dt);});
+  ch.colliders.forEach(c=>{
+    const v=new THREE.Vector3(),corners=[[c.minX,c.minZ],[c.minX,c.maxZ],[c.maxX,c.minZ],[c.maxX,c.maxZ]].map(([x,z])=>v.set(x,0,z).clone().applyMatrix4(ch.group.matrixWorld));
+    const xs=corners.map(p=>p.x),zs=corners.map(p=>p.z);
+    solids.push({minX:Math.min(...xs),maxX:Math.max(...xs),minZ:Math.min(...zs),maxZ:Math.max(...zs)});
+  });
+
+  const dc=createDresserCapsule(THREE,{anisotropy:renderer.capabilities.getMaxAnisotropy(),dresser:false}); // комодсыз — тек қалқыған капсула
+  dc.group.scale.setScalar(1.2); // көрінетін капсула (шыны+қолжазба+ұшқын) 20%-ға үлкейтілді — dc.capsule тек басу аймағы (invisible hit-sphere), оны үлкейту көрінетін өлшемге әсер етпейді
+  dc.group.position.set(CX,-0.48,0);dc.group.rotation.y=-Math.PI/2;dc.group.userData.dyn=1; // сандықтың ашық аузынан сәл жоғары қалқиды (-0.4 да 1.2 есе, жаңа масштабпен үйлесімді)
+  scene.add(dc.group);
+  anim.push((t,dt)=>{dc.update(dt,t);});
+  dc.capsule.scale.multiplyScalar(1.15); // басу аймағы 15%-ға үлкейтілді (бұрыннан)
+  dc.capsule.userData.rec={kind:'capsule'};
+  capsuleMeshes.push(dc.capsule);
+  const sp=new THREE.SpotLight(0xffd9a0,1.5,6,.62,.7,1.2);sp.position.set(.45,ARCC-.35,0);sp.target.position.set(CX,.6,0);scene.add(sp,sp.target); // экспонат прожекторы
+}catch(e){console.error('сандық/капсула қатесі:',e);}
+await yieldFrame('сандық');
+
+
+// ауадағы шаң алынды — пайдаланушы сұранысы бойынша (бөлме сыртындағы "жұлдыздар" өшірілді)
+
+// ---------- ойыншы ----------
+const player={x:-2.6,z:-2.2,yaw:Math.PI/2,pitch:0.05,r:0.3,eye:1.65};
+if(DBG)window.__verifyDbg=player; // ?dbg — тексеруге арналған
+const keys={};
+let running=false, viewing=false, bob=0, curF=0, curS=0; // curF/curS: қозғалыстың тегіс бастау/тоқтауы (инерция)
+function collide(x,z){
+  for(const s of solids){if(x+player.r>s.minX&&x-player.r<s.maxX&&z+player.r>s.minZ&&z-player.r<s.maxZ)return true;}
+  return false;
+}
+function move(dx,dz){if(!collide(player.x+dx,player.z))player.x+=dx;if(!collide(player.x,player.z+dz))player.z+=dz;}
+
+// ---------- көру режимі ----------
+const viewer=document.getElementById('viewer'),vImg=viewer.querySelector('img');
+function openViewer(rec){
+  if(!rec)return;
+  viewing=true;running=false;
+  
+  loadAsset('photos/p'+rec.idx+'.jpg').then(u=>{if(viewing)vImg.src=u;});
+  viewer.querySelector('.vt').textContent=rec.info.t;
+  viewer.querySelector('.vn').textContent=String(rec.idx).padStart(2,'0')+' / '+PH.length;
+  viewer.querySelector('.vh').textContent=touch?'Коснись, чтобы закрыть':'Кликни, чтобы закрыть';
+  vImg.style.animation='none';void vImg.offsetWidth;vImg.style.animation='';
+  viewer.classList.add('on');
+  // pointer lock босатылмайды: босатса, браузер оны қайта бергенше 1-2 секунд кідіреді
+}
+function closeViewer(relock){
+  viewer.classList.remove('on');
+  viewing=false;
+  if(touch){running=true;return;}
+  if(relock){running=true;lock();}else{pause();}
+}
+viewer.addEventListener('click',()=>closeViewer(true));
+// ---------- «вопросы» карточкалары ----------
+const QS=[
+  'Какой момент в наших отношениях ты хотел(а) бы пережить ещё раз и почему?',
+  'Есть ли что-то, о чём ты давно хотел(а) мне рассказать, но не решался(ась)?',
+  'Что, по-твоему, нам стоит изменить или улучшить в наших отношениях, чтобы стать ещё ближе?',
+  'Какими ты представляешь наши отношения через 5 лет? О чём мечтаешь вместе со мной?'
+];
+const qa=document.getElementById('qa'),qCard=document.getElementById('qcard'),qText=document.getElementById('qtext'),qNum=document.getElementById('qnum');
+let qaOpen=false,qi=0;
+{
+  loadAsset('assets/card.png').then(src=>{document.querySelectorAll('.qimg').forEach(el=>el.src=src);});
+}
+const qNextBtn=document.getElementById('qnext');
+function qaShow(){qText.textContent=QS[qi];qNum.textContent=String(qi+1).padStart(2,'0')+' / '+String(QS.length).padStart(2,'0');qNextBtn.textContent=qi===QS.length-1?'Готово':'→';}
+function qaGo(d){qi=(qi+d+QS.length)%QS.length;qCard.classList.remove('flip');void qCard.offsetWidth;qCard.classList.add('flip');setTimeout(qaShow,180);}
+function qaNextOrFinish(){if(qi===QS.length-1)closeQA(true);else qaGo(1);}
+function openQA(){qaOpen=true;viewing=true;running=false;qi=0;qaShow();qa.classList.remove('go');qa.classList.add('on');if(document.pointerLockElement)document.exitPointerLock();}
+function closeQA(relock){qaOpen=false;qa.classList.remove('on');viewing=false;if(touch){running=true;return;}if(relock){running=true;lock();}else pause();}
+const qbtn=(id,fn)=>{const el=document.getElementById(id);el.addEventListener('click',e=>{e.stopPropagation();fn();});el.addEventListener('touchstart',e=>{e.preventDefault();e.stopPropagation();fn();},{passive:false});};
+qbtn('qok',()=>qa.classList.add('go'));qbtn('qnext',qaNextOrFinish);qbtn('qprev',()=>qaGo(-1));qbtn('qclose',()=>closeQA(true));qbtn('qcard',qaNextOrFinish);
+qbtn('qshuf',()=>{for(let i=QS.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[QS[i],QS[j]]=[QS[j],QS[i]];}qi=-1;qaGo(1);});
+qa.addEventListener('touchstart',e=>{e.stopPropagation();},{passive:true});
+// ---------- хат ----------
+const letterEl=document.getElementById('letter');let letterOpen=false,lt1=0,lt2=0;
+{let h='';for(let i=0;i<18;i++)h+=`<span style="left:${(Math.random()*100).toFixed(1)}%;font-size:${(12+Math.random()*22).toFixed(0)}px;animation-duration:${(9+Math.random()*10).toFixed(1)}s;animation-delay:-${(Math.random()*15).toFixed(1)}s">♥</span>`;document.getElementById('lhearts').innerHTML=h;}
+function openLetter(){
+  letterOpen=true;viewing=true;running=false;
+  letterEl.classList.remove('open','read');document.getElementById('lscroll').scrollTop=0;
+  letterEl.classList.add('on');
+  if(document.pointerLockElement)document.exitPointerLock();
+  clearTimeout(lt1);clearTimeout(lt2);
+  lt1=setTimeout(()=>letterEl.classList.add('open'),700);
+  lt2=setTimeout(()=>letterEl.classList.add('read'),2600);
+}
+function closeLetter(relock){
+  clearTimeout(lt1);clearTimeout(lt2);letterOpen=false;letterEl.classList.remove('on');viewing=false;
+  setTimeout(()=>letterEl.classList.remove('open','read'),600);
+  if(touch){running=true;return;}if(relock){running=true;lock();}else pause();
+}
+qbtn('lclose',()=>closeLetter(true));
+letterEl.addEventListener('touchstart',e=>{e.stopPropagation();},{passive:true});
+letterEl.addEventListener('wheel',e=>{e.stopPropagation();},{passive:true});
+
+// ---------- капсула: болашаққа хат (жазу, сақтау, PDF, жүктеу, өшіру) ----------
+const capsuleEl=document.getElementById('capsule'),capText=document.getElementById('capText'),capStatus=document.getElementById('capStatus');
+let capsuleOpen=false;
+const CAP_KEY='eki_bolme_future_letter';
+function capLoadLS(){try{return localStorage.getItem(CAP_KEY)||'';}catch(e){return '';}}
+function capSaveLS(v){try{localStorage.setItem(CAP_KEY,v);}catch(e){}}
+function capDeleteLS(){try{localStorage.removeItem(CAP_KEY);}catch(e){}}
+function capRefreshStatus(){capStatus.textContent=capLoadLS()?'Сохранено в игре':'';}
+function openCapsule(){
+  capsuleOpen=true;viewing=true;running=false;
+  capText.value=capLoadLS();capRefreshStatus();
+  capsuleEl.classList.add('on');
+  if(document.pointerLockElement)document.exitPointerLock();
+}
+function closeCapsule(relock){
+  capsuleOpen=false;capsuleEl.classList.remove('on');viewing=false;
+  if(touch){running=true;return;}if(relock){running=true;lock();}else pause();
+}
+function capWrapLines(ctx,text,maxWidth){
+  const lines=[];
+  text.split('\n').forEach(para=>{
+    if(para.trim()===''){lines.push('');return;}
+    let cur='';
+    para.split(' ').forEach(word=>{
+      const test=(cur?cur+' ':'')+word;
+      if(ctx.measureText(test).width>maxWidth&&cur){lines.push(cur);cur=word;}else{cur=test;}
+    });
+    if(cur)lines.push(cur);
+  });
+  return lines;
+}
+function capRenderPages(text,dateStr){
+  // кирилл әріптерін браузердің өз қаріп механизмі арқылы салу (PDF-ке қаріп ендіру қажет емес)
+  const PW=827,PH=1169,margin=72;
+  const tmp=document.createElement('canvas').getContext('2d');
+  tmp.font='22px Georgia,"Times New Roman",serif';
+  const lines=capWrapLines(tmp,text,PW-2*margin);
+  const lineH=32,bodyTopFirst=215,bodyTopRest=110,bottomMargin=70;
+  const firstPageLines=Math.floor((PH-bodyTopFirst-bottomMargin)/lineH);
+  const restPageLines=Math.floor((PH-bodyTopRest-bottomMargin)/lineH);
+  const groups=[];
+  let i=0;
+  if(lines.length){
+    groups.push(lines.slice(0,firstPageLines));i=firstPageLines;
+    while(i<lines.length){groups.push(lines.slice(i,i+restPageLines));i+=restPageLines;}
+  }else groups.push(['']);
+  return groups.map((pageLines,pi)=>{
+    const cv=document.createElement('canvas');cv.width=PW;cv.height=PH;
+    const ctx=cv.getContext('2d');
+    ctx.fillStyle='#faf3e4';ctx.fillRect(0,0,PW,PH);
+    const grd=ctx.createRadialGradient(PW/2,PH/2,100,PW/2,PH/2,PW*.8);
+    grd.addColorStop(0,'rgba(255,255,255,0)');grd.addColorStop(1,'rgba(180,150,100,.1)');
+    ctx.fillStyle=grd;ctx.fillRect(0,0,PW,PH);
+    ctx.strokeStyle='#8a6b3a';ctx.lineWidth=2;ctx.strokeRect(36,36,PW-72,PH-72);
+    ctx.strokeStyle='rgba(138,107,58,.4)';ctx.lineWidth=1;ctx.strokeRect(46,46,PW-92,PH-92);
+    let y;
+    if(pi===0){
+      ctx.fillStyle='#4a3420';ctx.textAlign='center';
+      ctx.font='italic 44px Georgia,"Times New Roman",serif';
+      ctx.fillText('Письмо в будущее',PW/2,120);
+      ctx.font='16px Georgia,serif';ctx.fillStyle='#6b5636';
+      ctx.fillText(dateStr,PW/2,155);
+      ctx.strokeStyle='#8a6b3a';ctx.beginPath();ctx.moveTo(PW/2-60,175);ctx.lineTo(PW/2+60,175);ctx.stroke();
+      y=bodyTopFirst;
+    }else y=bodyTopRest;
+    ctx.textAlign='left';ctx.fillStyle='#2a2016';ctx.font='22px Georgia,"Times New Roman",serif';
+    pageLines.forEach(ln=>{ctx.fillText(ln,margin,y);y+=lineH;});
+    ctx.fillStyle='#8a6b3a';ctx.font='13px Georgia,serif';ctx.textAlign='center';
+    ctx.fillText((pi+1)+' / '+groups.length,PW/2,PH-50);
+    return cv;
+  });
+}
+function capCanvasToJpegBin(cv){
+  const b64=cv.toDataURL('image/jpeg',0.9).split(',')[1];
+  return atob(b64);
+}
+function capBuildPDF(canvases){
+  const PTW=595.28,PTH=841.89; // A4, pt
+  const jpegs=canvases.map(cv=>({bin:capCanvasToJpegBin(cv),w:cv.width,h:cv.height}));
+  const catalogNum=1,pagesNum=2;
+  const pageNums=[],imgNums=[],contentNums=[];
+  let next=3;
+  jpegs.forEach(()=>{pageNums.push(next++);imgNums.push(next++);contentNums.push(next++);});
+  const objs={};
+  objs[catalogNum]='<< /Type /Catalog /Pages '+pagesNum+' 0 R >>';
+  objs[pagesNum]='<< /Type /Pages /Kids ['+pageNums.map(n=>n+' 0 R').join(' ')+'] /Count '+jpegs.length+' >>';
+  jpegs.forEach((jp,i)=>{
+    const pn=pageNums[i],imn=imgNums[i],cn=contentNums[i];
+    objs[pn]='<< /Type /Page /Parent '+pagesNum+' 0 R /MediaBox [0 0 '+PTW+' '+PTH+'] /Resources << /XObject << /Im0 '+imn+' 0 R >> >> /Contents '+cn+' 0 R >>';
+    objs[imn]='<< /Type /XObject /Subtype /Image /Width '+jp.w+' /Height '+jp.h+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+jp.bin.length+' >>\nstream\n'+jp.bin+'\nendstream';
+    const cs='q '+PTW.toFixed(2)+' 0 0 '+PTH.toFixed(2)+' 0 0 cm /Im0 Do Q';
+    objs[cn]='<< /Length '+cs.length+' >>\nstream\n'+cs+'\nendstream';
+  });
+  const maxNum=next-1;
+  let out='%PDF-1.4\n%\xFF\xE2\xE3\xCF\n';
+  const offsets={};
+  for(let num=1;num<=maxNum;num++){
+    if(objs[num]===undefined)continue;
+    offsets[num]=out.length;
+    out+=num+' 0 obj\n'+objs[num]+'\nendobj\n';
+  }
+  const xrefStart=out.length;
+  out+='xref\n0 '+(maxNum+1)+'\n0000000000 65535 f \n';
+  for(let num=1;num<=maxNum;num++)out+=String(offsets[num]||0).padStart(10,'0')+' 00000 n \n';
+  out+='trailer\n<< /Size '+(maxNum+1)+' /Root '+catalogNum+' 0 R >>\nstartxref\n'+xrefStart+'\n%%EOF';
+  return out;
+}
+function capExportFile(text){
+  const date=new Date().toLocaleDateString('ru-RU');
+  const canvases=capRenderPages(text,date);
+  const pdfBin=capBuildPDF(canvases);
+  const bytes=new Uint8Array(pdfBin.length);
+  for(let i=0;i<pdfBin.length;i++)bytes[i]=pdfBin.charCodeAt(i)&0xFF;
+  const blob=new Blob([bytes],{type:'application/pdf'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download='pismo-v-budushee-'+date.replace(/\./g,'-')+'.pdf';
+  document.body.appendChild(a);a.click();document.body.removeChild(a);
+  setTimeout(()=>URL.revokeObjectURL(url),2000);
+}
+qbtn('capclose',()=>closeCapsule(true));
+qbtn('capSave',()=>{
+  const v=capText.value.trim();
+  if(!v){capStatus.textContent='Сначала напишите письмо';return;}
+  capSaveLS(v);capRefreshStatus();capExportFile(v);
+});
+qbtn('capDownload',()=>{
+  const v=capLoadLS();
+  if(!v){capStatus.textContent='Нет сохранённого письма';return;}
+  capExportFile(v);
+});
+qbtn('capDelete',()=>{capDeleteLS();capText.value='';capRefreshStatus();});
+capsuleEl.addEventListener('touchstart',e=>{e.stopPropagation();},{passive:true});
+capsuleEl.addEventListener('wheel',e=>{e.stopPropagation();},{passive:true});
+viewer.addEventListener('touchstart',e=>{e.stopPropagation();e.preventDefault();closeViewer(true);},{passive:false});
+
+// ---------- пернетақта / тышқан ----------
+const startEl=document.getElementById('start'),goBtn=document.getElementById('go'),canvas=renderer.domElement;
+const barT=document.getElementById('barT'),barB=document.getElementById('barB');
+function lock(){if(document.pointerLockElement===canvas)return;try{const p=canvas.requestPointerLock();p&&p.catch&&p.catch(()=>{setTimeout(()=>{if(running&&!viewing&&document.pointerLockElement!==canvas)try{const q=canvas.requestPointerLock();q&&q.catch&&q.catch(()=>{});}catch(e){}},700);});}catch(e){}}
+function pause(){running=false;startEl.classList.remove('hide');document.body.classList.add('cine');goBtn.textContent='Продолжить';}
+function begin(){
+  initAudio();
+  barT.style.transition='none';barB.style.transition='none'; // кара жолақтар бірден (анимациясыз) ашылсын
+  startEl.classList.add('hide');document.body.classList.remove('cine');running=true;
+  requestAnimationFrame(()=>{barT.style.transition='';barB.style.transition='';});
+  try{document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{});}catch(e){} // мобильный және комп нұсқасында да полный экран
+  if(touch){document.getElementById('joy').style.display='block';}
+  else lock();
+}
+goBtn.addEventListener('click',begin);
+if(DBG)window.__verifyBegin=()=>{startEl.classList.add('hide');document.body.classList.remove('cine');running=true;if(touch)document.getElementById('joy').style.display='block';};if(DBG)Object.assign(window,{__pipe:()=>pipe,__scene:scene,__r:renderer,__cam:camera,__T:THREE,__go:initAudio,__open:(k)=>({capsule:openCapsule,letter:openLetter,card:openQA,photo:()=>openViewer(photos[2])})[k]()});
+addEventListener('keydown',e=>{
+  keys[e.code]=true;
+  if(capsuleOpen){if(e.code==='Escape')closeCapsule(false);return;} // хат жазу кезінде M/E сияқты ойын батырмалары іске қосылмасын
+  if(e.code==='KeyM')toggleMusic();
+  if(letterOpen){if(e.code==='Escape')closeLetter(false);return;}
+  if(qaOpen&&!qa.classList.contains('go')){if(e.code==='Enter'||e.code==='Space')qa.classList.add('go');else if(e.code==='Escape')closeQA(false);return;}
+  if(qaOpen){if(e.code==='ArrowRight'||e.code==='Space'||e.code==='Enter')qaGo(1);else if(e.code==='ArrowLeft')qaGo(-1);else if(e.code==='Escape')closeQA(false);return;}
+  if(viewing&&(e.code==='Escape'||e.code==='Space'||e.code==='Enter'))closeViewer(e.code!=='Escape');
+});
+addEventListener('keyup',e=>{keys[e.code]=false;});
+canvas.addEventListener('mousedown',()=>{
+  if(touch)return;if(viewing){if(viewer.classList.contains('on'))closeViewer(true);return;}
+  if(document.pointerLockElement!==canvas){if(running)lock();return;}
+  if(focus)activate(focus);
+});
+document.addEventListener('pointerlockchange',()=>{if(!touch&&viewing&&viewer.classList.contains('on')&&document.pointerLockElement!==canvas){closeViewer(false);return;}if(!touch&&document.pointerLockElement!==canvas&&running&&!viewing)pause();});
+// тегіс қарау: тышқан қозғалысы тікелей камераға емес, «жинақтағышқа» түседі, ал камера оны әр кадрда жұмсақ (экспоненциалды) қуып жетеді — кадр уақыты сәл ауытқыса да бұрылу біркелкі болады
+let lookDX=0,lookDY=0;
+document.addEventListener('mousemove',e=>{
+  if(touch||document.pointerLockElement!==canvas||!running)return;
+  const mx=e.movementX,my=e.movementY;
+  if(Math.abs(mx)>300||Math.abs(my)>300)return; // Chrome pointer-lock қатесі: кейде бір оқиғада жалған алып секіріс келеді — камера "сілкінбесін" деп елемейміз
+  lookDX+=mx*0.0021;lookDY+=my*0.0021;
+});
+
+// ---------- сенсор ----------
+const joy=document.getElementById('joy'),knob=document.getElementById('knob'),viewBtn=document.getElementById('view');
+let joyId=null,joyV={x:0,y:0},lookId=null,lookLast=null;
+function btn(el,fn){el.addEventListener('touchstart',e=>{e.preventDefault();e.stopPropagation();fn();},{passive:false});el.addEventListener('click',fn);}
+btn(document.getElementById('mus'),toggleMusic);if(MUSIC.length)document.getElementById('mus').classList.add('has');btn(viewBtn,()=>activate(focus));
+function activate(f){if(!f)return;if(f.kind==='capsule'){openCapsule();return;}if(f.kind==='letter'){openLetter();return;}if(f.kind==='card'){openQA();return;}if(f.kind==='disc'){proj&&proj.play(f.n);lastFocus=undefined;}else openViewer(f);}
+addEventListener('touchstart',e=>{
+  if(!running)return;
+  for(const t of e.changedTouches){
+    if(joyId===null&&t.clientX<innerWidth/2){joyId=t.identifier;updJoy(t,joy.getBoundingClientRect());}
+    else if(lookId===null&&t.clientX>=innerWidth/2){lookId=t.identifier;lookLast={x:t.clientX,y:t.clientY};}
+  }
+  e.preventDefault();
+},{passive:false});
+addEventListener('touchmove',e=>{
+  if(!running)return;
+  for(const t of e.changedTouches){
+    if(t.identifier===joyId)updJoy(t,joy.getBoundingClientRect());
+    if(t.identifier===lookId){lookDX+=(t.clientX-lookLast.x)*0.006;lookDY+=(t.clientY-lookLast.y)*0.006;lookLast={x:t.clientX,y:t.clientY};}
+  }
+  e.preventDefault();
+},{passive:false});
+function endT(e){for(const t of e.changedTouches){if(t.identifier===joyId){joyId=null;joyV={x:0,y:0};knob.style.transform='';}if(t.identifier===lookId)lookId=null;}}
+addEventListener('touchend',endT);addEventListener('touchcancel',endT);
+function updJoy(t,r){
+  const cx=r.left+r.width/2,cy=r.top+r.height/2,R=r.width/2;let dx=t.clientX-cx,dy=t.clientY-cy;const d=Math.hypot(dx,dy);
+  if(d>R){dx*=R/d;dy*=R/d;}knob.style.transform=`translate(${dx}px,${dy}px)`;joyV={x:dx/R,y:dy/R};
+}
+await yieldFrame('подготовка');
+
+// ---------- цикл ----------
+const roomEl=document.getElementById('room'),cap=document.getElementById('cap'),cross=document.getElementById('cross');
+// бөлмелерді бөлу (есік арқылы teleport + бір бөлмені жасыру) алынды — бәрі әрқашан бірге тұрады, қатуды тудырды
+const ray=new THREE.Raycaster(),center=new THREE.Vector2(0,0);ray.far=9.5; // 6.5->9.5: III бөлмедегі видео тақтасы үлкен болғандықтан, оны алыстан қарағанда да фокус жұмыс істесін
+const rayTargets=photoMeshes.concat(discMeshes,cardMeshes,capsuleMeshes); // әр кадр сайын .concat() жасамау үшін бір рет құрастырылды (GC қысымын азайту)
+let last=performance.now(),tt=0,_lastProgs=renderer.info.programs?renderer.info.programs.length:0;
+// ---------- жүктеу соңындағы дайындық: көлеңке, жарық картасы, біріктіру, шағылыс ----------
+async function prepareLighting(){
+  // 1) кім көлеңке түсіреді/қабылдайды
+  scene.traverse(o=>{const m=o.material;if(!o.isMesh||!m||Array.isArray(m)&&m.some(q=>q&&q.isMeshBasicMaterial))return;const q=Array.isArray(m)?m[0]:m;
+    if(q.userData.recv||q.isMeshBasicMaterial||q.isShaderMaterial||q.transparent||q===ceil||o.userData.noShadow){o.castShadow=o.receiveShadow=false;return;}o.castShadow=o.receiveShadow=true;});
+  // 2) жарық үлгілері: әр төбе шамы (жұмсақ шет үшін бірнеше нүкте), аспан терезесі, сурет шамдары, сандықтың алтын жарығы
+  const S=[],R=(a,b)=>a+(b-a)*Math.random(),J=touch?2:3;
+  for(const[x,y,z]of skyLamps)for(let j=0;j<J;j++)S.push({p:[x+R(-.07,.07),y-.02,z+R(-.07,.07)],d:[R(-.03,.03),-1,R(-.03,.03)],fov:148,inner:20,outer:70,pow:2.1,col:[1,.80,.56].map(v=>v*2.0/J)});
+  const nx=touch?4:6,nz=touch?5:7,sw=-X0-2.9,sd=Z1-Z0-2.9,A=nx*nz;
+  for(let i=0;i<nx;i++)for(let j=0;j<nz;j++)S.push({p:[X0/2+sw*.62*((i+Math.random())/nx-.5),HW-.03,sd*.62*((j+Math.random())/nz-.5)],d:[0,-1,0],fov:158,inner:50,outer:78,pow:1,col:[.86,.84,1].map(v=>v*21/A)});
+  for(const p of photos)for(let j=0;j<2;j++){const d=[p.tgW.x-p.spW.x,p.tgW.y-p.spW.y,p.tgW.z-p.spW.z],a=p.spAng*180/Math.PI;S.push({p:[p.spW.x+R(-.06,.06),Math.min(p.spW.y,HW-.1)+R(-.05,.05),p.spW.z+R(-.06,.06)],d,fov:Math.min(150,a*2+16),inner:a*.45,outer:a+6,pow:1,col:[1.5,1.12,.70]});}
+  for(let j=0;j<6;j++)S.push({p:[R(.55,1.5),ARCC-.12,R(-.7,.7)],d:[.30,-1,0],fov:150,inner:30,outer:74,pow:.8,col:[1,.74,.44].map(v=>v*6.5/6)}); // ойық төбесіндегі жасырын шам
+  for(let j=0;j<8;j++)S.push({p:[1.55+R(-.18,.18),.72,R(-.42,.42)],d:[-.12,1,0],fov:158,inner:40,outer:78,pow:.6,col:[1,.66,.24].map(v=>v*2.6/8)}); // сандық ішінен шыққан алтын жарық
+  const lm=await gfx.bakeLight(gfx.casterGeo(scene,shellCast),gfx.mergeGeos(bakeGeos,['position','normal','uv2']),S,()=>new Promise(r=>setTimeout(r,0)));
+  recvMats.forEach(m=>{m.lightMap=lm;m.lightMapIntensity=1;m.needsUpdate=true;});
+  await yieldFrame('мягкие тени');
+  // 3) қозғалмайтын мештерді біріктіру
+  gfx.mergeStatic(scene);
+  renderer.shadowMap.needsUpdate=true;
+  // 4) HDRI: бөлменің өз HDR панорамасы (шамдары нақты жарықтығымен) → PMREM. Екі рет — екінші өтуде шағылысқан жарық та қосылады
+  const crt=new THREE.WebGLCubeRenderTarget(touch?256:512,{type:THREE.HalfFloatType,format:THREE.RGBAFormat,generateMipmaps:false}),cc=new THREE.CubeCamera(.1,40,crt);cc.position.set(X0/2,3.2,0);scene.add(cc);
+  const pm=new THREE.PMREMGenerator(renderer);lampDisc.color.setScalar(14);if(projUpdate)projUpdate(0,1);
+  for(let i=0;i<2;i++){cc.update(renderer,scene);scene.environment=pm.fromCubemap(crt.texture).texture;}
+  lampDisc.color.setScalar(1.6);pm.dispose();crt.dispose();scene.remove(cc);
+}
+const EXPOSURE=1.25;renderer.toneMappingExposure=EXPOSURE;
+let stepPhase=0,viewT=0,wasViewing=false;
+// сапа деңгейі жүктеу экранында нақты өлшеніп таңдалады (GPU кадр уақыты), сондықтан ойын кезінде буферлер қайта бөлінбейді. [MSAA, ұзын қабырға px]
+const LV=touch?[[4,1600],[2,1600],[2,1440]]:[[4,1920],[2,1920],[2,1680]];
+const AQ={lvl:0,prev:0,miss:0,off:false};
+function pickQuality(){
+  const gl=renderer.getContext(),px=new Uint8Array(4),keep=[camera.position.clone(),camera.rotation.clone()];
+  const shot=(x,z,yaw)=>{camera.position.set(x,1.65,z);camera.rotation.set(0,yaw,0);const t=performance.now();pipe.render(0);gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);return performance.now()-t;};
+  let ms=0;
+  for(let i=0;i<LV.length;i++){AQ.lvl=i;FILLCAP=LV[i][1];pipe.setSamples(LV[i][0]);doResize();
+    shot(-6,-5.8,Math.PI);if(shot(-9,-3,-1.9)<250)for(let k=0;k<4;k++)shot(-6,-5.8,Math.PI);
+    const a=[shot(-6,-5.8,Math.PI),shot(-9,-3,-1.9),shot(-3,5,.9),shot(-6,-5.8,Math.PI),shot(-8.2,-.5,3.5)].sort((p,q)=>p-q);ms=a[2]*.5+a[3]*.5;
+    if(ms<=13)break;} // анықтық ең төменгі деңгейде де жоғары қалады
+  camera.position.copy(keep[0]);camera.rotation.copy(keep[1]);console.log('[perf] таңдалған деңгей',AQ.lvl,LV[AQ.lvl].join('/'),'кадр',ms.toFixed(1)+'мс');
+}
+function adaptQuality(avg){ // сақтық: ойын кезінде ұзақ баяуласа ғана (телефон қызса) ішкі ажыратымдылық 15%-ға түседі
+  if(AQ.off||avg<=30)return;
+  if(AQ.prev&&avg>AQ.prev*.95&&++AQ.miss>=2){AQ.off=true;return;}
+  AQ.prev=avg;AQ.off=true;pipe.setScale(.88); // бір-ақ рет, көзге білінбейтіндей
+}
+let _rsT=0,_rsN=0,_rsRun=0,_rsLast=performance.now();
+function loop(now){
+  const dt=Math.min(0.05,(now-last)/1000);last=now;tt+=dt;
+  const _t0=performance.now(); // диагностика: баяу кадрды қай бөлік тудырғанын табу үшін (камера бұрғанда қату мәселесі)
+  if(running){
+    let f=0,s=0;
+    if(keys.KeyW||keys.ArrowUp)f+=1;if(keys.KeyS||keys.ArrowDown)f-=1;
+    if(keys.KeyD||keys.ArrowRight)s+=1;if(keys.KeyA||keys.ArrowLeft)s-=1;
+    f-=joyV.y;s+=joyV.x;
+    const len=Math.hypot(f,s);if(len>1){f/=len;s/=len;}
+    curF+=(f-curF)*Math.min(1,dt*8);curS+=(s-curS)*Math.min(1,dt*8); // инерция: лездік емес, тегіс үдеу/тежелу
+    const sp=((keys.ShiftLeft||keys.ShiftRight)?4:2.3)*dt;
+    const sin=Math.sin(player.yaw),cos=Math.cos(player.yaw);
+    const dx=(-sin*curF+cos*curS)*sp,dz=(-cos*curF-sin*curS)*sp;
+    const px0=player.x,pz0=player.z;move(dx,dz);
+    const gone=Math.hypot(player.x-px0,player.z-pz0),run=keys.ShiftLeft||keys.ShiftRight;bob+=gone*(run?4.6:5.5); // нақты жүрілген жол: қабырғаға тірелсе қадам да, дыбыс та жоқ
+    {const ph=Math.floor((bob+Math.PI/2)/(2*Math.PI));if(ph!==stepPhase){stepPhase=ph;playStep(run);}} // аяқ дәл камера ең төмен түскен сәтте басылады
+  }
+  // бейімделгіш анықтық: ойын кезінде 2.5с терезеде орташа кадр 20мс-тан (≈50fps) асса, рендер ажыратымдылығы бір саты төмендейді (тек төмен — тербеліп, қайта-қайта ауыспайды)
+  if(running&&!viewing){_rsT+=Math.min(100,now-_rsLast);_rsN++;_rsRun+=dt;
+    if(_rsRun<=3){_rsT=0;_rsN=0;}else if(_rsT>3000){const avg=_rsT/_rsN;_rsT=0;_rsN=0;adaptQuality(avg);}}
+  else{_rsRun=0;_rsT=0;_rsN=0;}
+  _rsLast=now;
+  if(running){const k=1-Math.exp(-dt*30),ax=lookDX*k,ay=lookDY*k;lookDX-=ax;lookDY-=ay;player.yaw-=ax;player.pitch=Math.max(-1.45,Math.min(1.45,player.pitch-ay));}
+  else{lookDX=0;lookDY=0;}
+  const _t1=performance.now();
+  camera.position.set(player.x,player.eye+Math.sin(bob)*0.015,player.z);
+  camera.rotation.set(player.pitch,player.yaw,Math.sin(bob*.5)*0.004);
+  // фокус
+  ray.setFromCamera(center,camera);
+  if(running){ // viewer/sign ашық кезде (running=false) focus-ты null-ға мәжбүрлемейміз — әйтпесе сол фотоның прожекторы оқып жатқанда бірте-бірте сөніп, жабғаннан кейін де өшіп қалады (жүру ғана қайта жандырады)
+    const hit=ray.intersectObjects(rayTargets,false).find(h=>h.object.visible); // THREE.js raycaster visible=false объектіні өзі елемейді деп ойламаймыз — жасырын (мыс. ойнату батырмасы) алдыңғы кадрды бөгеп тұрмасын
+    focus=hit?hit.object.userData.rec:null;
+  }
+  for(const p of photos){
+    p.k+=((p===focus?1:0)-p.k)*Math.min(1,dt*4);
+    {const dd=Math.hypot(player.x-p.cW.x,player.z-p.cW.z),nt=dd<2.8?1:dd>5.2?0:(5.2-dd)/2.4;p.near+=(nt*nt*(3-2*nt)-p.near)*Math.min(1,dt*4);}
+    p.glowM.opacity=.10+.10*p.near+.10*p.k;
+    p.g.emissiveIntensity=.3+p.k*1.1;
+    p.strip.material.color.setRGB(.42+p.k*.12,.32+p.k*.1,.2+p.k*.06);
+  }
+  { // ортақ прожекторлар: жақын 2 картинаға тағайындау, ауысқанда алдымен сөніп, сосын жаңа орында жанады (жыпылықтамайды)
+    const want=photos.filter(p=>p.near>.02).sort((a,b)=>b.near-a.near).slice(0,2);
+    for(const sl of photoSpots){
+      if(sl.p&&!want.includes(sl.p)){sl.cur+=(0-sl.cur)*Math.min(1,dt*7);if(sl.cur<.03){sl.cur=0;sl.p=null;}}
+      if(!sl.p){const np=want.find(p=>!photoSpots.some(o=>o.p===p));if(np&&sl.cur===0){sl.p=np;sl.s.position.copy(np.spW);sl.tg.position.copy(np.tgW);sl.tg.updateMatrixWorld();sl.s.angle=np.spAng;}}
+      if(sl.p&&want.includes(sl.p)){const tgt=(2.0+sl.p.k*2.2)*sl.p.near;sl.cur+=(tgt-sl.cur)*Math.min(1,dt*5);}
+      sl.s.intensity=sl.cur;
+    }
+  }
+  skyU.uT.value=tt;skyU.uH.value=renderer.domElement.height; // жұлдыздар жыпылықтауы, өлшемі экранға сай
+  for(const f of anim)f(tt,dt);
+  for(const c of cardRecs){c.k+=((c===focus?1:0)-c.k)*Math.min(1,dt*5);c.mat.emissiveIntensity=(c.kind==='letter'?.35:.12)+c.k*.4;}
+  const playingN=proj?proj.playing:0;
+  for(const d of discs){
+    d.k+=((d===focus?1:0)-d.k)*Math.min(1,dt*5);
+    d.mat.emissiveIntensity=d.k*.07+(playingN===d.n?.03:0);
+    if(playingN===d.n)d.disc.rotation.y+=dt*2.5;
+  }
+  if(focus!==lastFocus){
+    lastFocus=focus;
+    if(focus&&focus.kind==='letter'){
+      cap.querySelector('.n').textContent='ПИСЬМО';cap.querySelector('.t').textContent='Письмо для тебя';
+      cap.querySelector('.h').textContent=touch?'«Открыть» — прочитать письмо':'Кликни — открыть письмо';viewBtn.textContent='Открыть';
+    }else if(focus&&focus.kind==='card'){
+      cap.querySelector('.n').textContent='КАРТОЧКИ';cap.querySelector('.t').textContent='Вопросы';
+      cap.querySelector('.h').textContent=touch?'«Открыть» — посмотреть вопросы':'Кликни — посмотреть вопросы';viewBtn.textContent='Открыть';
+    }else if(focus&&focus.kind==='disc'){
+      const on=playingN===focus.n;
+      cap.querySelector('.n').textContent='ДИСК '+String(focus.n).padStart(2,'0');
+      cap.querySelector('.t').textContent=on?VT[focus.n-1]+' · играет':VT[focus.n-1];
+      cap.querySelector('.h').textContent=on?(touch?'«Стоп» — остановить':'Кликни — остановить'):(touch?'«Включить» — показать на проекторе':'Кликни — включить на проекторе');
+      viewBtn.textContent=on?'Стоп':'Включить';
+    }else if(focus&&focus.kind==='capsule'){
+      cap.querySelector('.n').textContent='КАПСУЛА';cap.querySelector('.t').textContent='Письмо в будущее';
+      cap.querySelector('.h').textContent=touch?'«Открыть» — написать письмо':'Кликни — написать письмо';viewBtn.textContent='Открыть';
+    }else if(focus){viewBtn.textContent='Смотреть';cap.querySelector('.n').textContent=String(focus.idx).padStart(2,'0')+' / '+PH.length;cap.querySelector('.t').textContent=focus.info.t;cap.querySelector('.h').textContent=touch?'«Смотреть» — открыть целиком':'Кликни — открыть целиком';}
+    cap.classList.toggle('on',!!focus);cross.classList.toggle('on',!!focus);
+  }
+  const _t2=performance.now();
+  if(viewing!==wasViewing){wasViewing=viewing;viewT=now;}
+  if(projUpdate&&!(viewing&&now-viewT>450))projUpdate(tt,dt);
+  const _t3=performance.now();
+  if(analyser&&musicOn){analyser.getByteFrequencyData(aData);let b=0;for(let i=0;i<8;i++)b+=aData[i];b/=8*255;speakers.forEach(s=>s.cone.position.z=.014+b*.012);}
+  if(touch)viewBtn.classList.toggle('show',!!focus&&running);
+
+  const _t4=performance.now();
+  const covered=viewing&&now-viewT>450; // сурет/хат терезесі экранды толық жапқанда 3D салынбайды — GPU бос, жабылғанда бірден жалғасады
+  if(!covered){if(pipe)pipe.render(tt);else renderer.render(scene,camera);}
+  const _t5=performance.now();
+  // diag: жаңа шейдер программасы КАШАН пайда болатынын көру үшін — сан өзгерген сәтте бөлек жазады
+  const _pc=renderer.info.programs?renderer.info.programs.length:0;
+  if(_pc!==_lastProgs){
+    const p=renderer.info.programs[_pc-1];
+    console.log('[diag] ЖАҢА ПРОГРАММА',_lastProgs,'->',_pc,'| t='+tt.toFixed(1)+'s','| atты:',p&&p.name,'| уникальных материалов:',p&&p.usedTimes);
+    _lastProgs=_pc;
+  }
+  requestAnimationFrame(loop);
+}
+// InstancedMesh (r128) әдепкіде frustumCulled=false — шыршаның ~1.4 млн үшбұрышы қай бөлмеде, қай жаққа қарасаң да ӘР кадрда сызылатын. Әр InstancedMesh-ке барлық данасын қамтитын нақты шекара береміз де, culling-ті қосамыз (буферлер ортақ, GPU жадына қосымша жүк жоқ)
+{
+  const m4=new THREE.Matrix4(),bb=new THREE.Box3(),ib=new THREE.Box3();
+  scene.traverse(o=>{
+    if(!o.isInstancedMesh||!o.count||o.frustumCulled)return;
+    const g=o.geometry;if(!g.boundingBox)g.computeBoundingBox();
+    bb.makeEmpty();for(let i=0;i<o.count;i++){o.getMatrixAt(i,m4);ib.copy(g.boundingBox).applyMatrix4(m4);bb.union(ib);}
+    if(bb.isEmpty())return;
+    const ng=new THREE.BufferGeometry();for(const k in g.attributes)ng.setAttribute(k,g.attributes[k]);
+    if(g.index)ng.setIndex(g.index);g.groups.forEach(gr=>ng.addGroup(gr.start,gr.count,gr.materialIndex));
+    ng.boundingBox=bb.clone();ng.boundingSphere=new THREE.Sphere();bb.getBoundingSphere(ng.boundingSphere);ng.boundingSphere.radius*=1.1;
+    o.geometry=ng;o.frustumCulled=true;
+  });
+} // ойықтың GLB-лары (бракелет/картина/фигура) кешігіп келсе де, алдағы "қыздыру" рендерінен БҰРЫН сахнада тұрсын — олай болмаса, ойнап жүргенде GLB келгенде жаңа шейдер қатырады
+scene.traverse(o=>{const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>{if(!m||!m.isMeshStandardMaterial)return;
+  if(!m.userData.patch)lite(m,m.transparent?[0]:m.userData.pic?[0,1,2]:[0,4]);
+  if(m.envMapIntensity!==1||m.userData.envSet)return;m.userData.envSet=1;
+  m.envMapIntensity=m.metalness>=.5?(m.transparent?1.4:1.05):(m.transparent?.9:.32);});});
+for(let i=0;i<200&&!photosDone;i++)await new Promise(r=>setTimeout(r,50));
+photoTex.forEach(x=>x&&renderer.initTexture(x));
+try{await prepareLighting();}catch(e){console.error('жарық дайындау қатесі:',e);}
+await yieldFrame('свет и отражения');
+try{pipe=gfx.Pipeline(scene,camera,{nrm:TX.floor.normalMap,rgh:TX.floor.roughnessMap},projBeam);sizePipe();}catch(e){pipe=null;console.error('кадр құбыры қатесі, қарапайым рендерге өтеміз:',e);}
+try{ // барлық шейдер мен геометрияны жүктеу экранының астында GPU-ға жүктейміз — ойын кезінде қатпайды
+  const l=[];scene.traverse(o=>{if((o.isMesh||o.isPoints||o.isLine)&&o.frustumCulled){l.push(o);o.frustumCulled=false;}});
+  renderer.compile(scene,camera);if(pipe)pipe.render(0);else renderer.render(scene,camera);
+  l.forEach(o=>{o.frustumCulled=true;});
+  if(pipe){pickQuality();for(let i=0;i<8;i++){camera.position.set(-6,1.65,0);camera.rotation.set(0,i*Math.PI/4,0);pipe.render(0);}} // жан-жаққа бір айналып, бәрін алдын ала «көріп» аламыз
+}catch(e){console.error('алдын ала жүктеу сәтсіз:',e);}
+await yieldFrame('готово');
+await musicReady;bootDone=true;checkFullyLoaded();
+(async()=>{for(const n of[1,2])await loadAsset("videos/v"+n+".mp4");for(const m of MUSIC)await loadAsset(m);})(); // диск видеолары старт экраны тұрғанда алдын ала дайындалады — басқанда бірден ойнайды
+requestAnimationFrame(loop);
+function sizePipe(){if(!pipe)return;const v=renderer.getDrawingBufferSize(new THREE.Vector2());pipe.setSize(v.x,v.y);}
+function doResize(){
+  fitFov();const n=effPR(),w=Math.floor(innerWidth*n),h=Math.floor(innerHeight*n);
+  if(w===renderer.domElement.width&&h===renderer.domElement.height)return; // өлшем өзгермесе, буферлерді қайта бөлмейміз
+  PR=n;renderer.setPixelRatio(PR);renderer.setSize(innerWidth,innerHeight);sizePipe();logDiag();
+}
+// телефонды бұрғанда (тік ↔ көлденең): өлшемді бірнеше рет тексереміз, ілініп қалған джойстикті босатамыз
+function onRotate(){joyId=null;joyV={x:0,y:0};lookId=null;knob.style.transform='';for(const t of[0,120,350,700])setTimeout(doResize,t);}
+addEventListener('orientationchange',onRotate);if(screen.orientation&&screen.orientation.addEventListener)screen.orientation.addEventListener('change',onRotate);
+addEventListener('resize',doResize);if(window.visualViewport)visualViewport.addEventListener('resize',doResize);
+setTimeout(doResize,150);setTimeout(doResize,600);addEventListener('load',doResize);
+}
+boot().catch(e=>console.error('boot() қатесі:',e));
+</script>
+</body>
+</html>
